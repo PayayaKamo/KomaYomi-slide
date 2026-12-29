@@ -1,0 +1,14 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+coverage/
+.cache/
+*.local
+*.log
+.DS_Store
+Thumbs.db
+*.kys
+*.mnproj
+.env*
+examples/

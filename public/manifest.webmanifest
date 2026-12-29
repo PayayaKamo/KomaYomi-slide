@@ -1,0 +1,21 @@
+{
+  "name": "KomaYomi Slide",
+  "short_name": "KomaYomi",
+  "description": "Create and present manga with camera movements, timed captions and vertical Japanese text.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#6355e8",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Open player", "url": "./?view=player" },
+    { "name": "Read the guide", "url": "./?view=guide" }
+  ]
+}

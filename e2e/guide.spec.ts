@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+
+test('translated Markdown links resolve to the same section across languages', async ({ page }) => {
+  await page.goto('./?view=guide&lang=zh#reader')
+  await page.locator('article a[href$="#format/limits-and-recovery"]').click()
+  await expect(page).toHaveURL(/#format\/limits-and-recovery$/)
+  const heading = page.locator('main h2').last()
+  await expect(heading).toBeInViewport()
+  await expect(heading).toHaveText('限制与恢复')
+  await page.getByLabel('Language').selectOption('ja')
+  await expect(heading).toHaveText('制限と復元')
+  await expect(heading).toBeInViewport()
+  await page.reload()
+  await expect(heading).toHaveText('制限と復元')
+  await expect(heading).toBeInViewport()
+  await page.getByRole('link', { name: 'ウェブプレーヤー' }).click()
+  await expect(page).toHaveURL(/view=player&lang=ja/)
+})
+
+test('small screen guide searches documentation and opens an anchored result', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 })
+  await page.goto('./?view=guide')
+  await page.getByRole('button', { name: 'Contents' }).click()
+  await page.getByRole('searchbox').fill('shortcuts')
+  await page.getByRole('link', { name: 'Editor shortcuts' }).click()
+  await expect(page).toHaveURL(/#guide\/editor-shortcuts$/)
+  await expect(page.getByRole('heading', { name: 'Editor shortcuts' })).toBeInViewport()
+  await expect(page.getByRole('searchbox')).toBeHidden()
+  expect(await page.locator('.ky-guide-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
