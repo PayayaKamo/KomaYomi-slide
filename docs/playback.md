@@ -34,7 +34,7 @@ Focused buttons, the progress bar and the speed menu use their usual keyboard co
 
 Select the text layer and set **Show on**. For a single shot, **Delay** starts when the transition begins. For **Entire page**, it starts on entry to that page, continues across consecutive shots and restarts when you return from a different page.
 
-For subtitles, select one shot, enable **Pin to screen** and place the text inside its destination frame. The caption keeps its position and size during pans and zooms. Entrance effects still play. Leave speech bubble translations unpinned so they follow the artwork.
+For subtitles, select one shot, enable **Pin to screen** and place the text inside its destination frame. The caption keeps its position and size during pans and zooms. Dragging or resizing the frame in the editor also moves the pinned text with it. Switching aspect ratios preserves its relative center in the new frame. Entrance effects still play. Leave speech bubble translations unpinned so they follow the artwork.
 
 For example, set a 1-second move and a 2-second hold. A **Typewriter** entrance with a 0.2-second delay and a 1.3-second duration starts during the move. The full line remains visible for the last 1.5 seconds. If the shot ends too soon, choose **Extend shot to fit text** or increase Hold. Check the result in Auto at 1×.
 

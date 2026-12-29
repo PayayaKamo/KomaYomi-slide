@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { strToU8, unzipSync, zipSync } from 'fflate'
-import { openArchive, readArchive } from '../src/core/archive'
+import { maxFile, openArchive, readArchive } from '../src/core/archive'
 import { readDraft } from '../src/core/draft'
 import {
   downloadBlob,
   formatFileError,
   loadDraft,
+  originalImage,
   packProject,
   readPages,
   revokePages,
@@ -97,6 +98,39 @@ afterEach(() => {
 })
 
 describe('comic import and ZIP integrity', () => {
+  it('checks cumulative image bytes before decoding any part of an appended batch', async () => {
+    const [page] = await readPages([pageFile()])
+    const { blob } = await originalImage(page)
+    // Model ten nearly 50 MiB pages without allocating 500 MiB in the test.
+    const used = Array.from({ length: 10 }, (_, i) => ({ ...page, id: String(i) }))
+    const size = vi.spyOn(blob, 'size', 'get').mockReturnValue(maxFile - 7)
+    const file = pageFile()
+    const read = vi.spyOn(file, 'arrayBuffer')
+    const book = new File([zip({ 'a.png': png })], '2.cbz')
+    await expect(readPages([file, book], used)).rejects.toMatchObject({ code: 'images' })
+    expect(read).not.toHaveBeenCalled()
+    const added = await readPages([file], used)
+    expect(added).toHaveLength(1)
+    size.mockRestore()
+    revokePages([page, ...added])
+  })
+
+  it('counts individual CBZ pages against the existing project and rolls back only new URLs', async () => {
+    const [page] = await readPages([pageFile()])
+    const used = Array.from({ length: 499 }, (_, i) => ({ ...page, id: String(i) }))
+    const book = new File([zip({ '1.png': png, '2.png': png })], 'pages.cbz')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    await expect(readPages([book], used)).rejects.toMatchObject({ code: 'pages' })
+    expect(revoke).not.toHaveBeenCalled()
+    await expect(readPages([pageFile(), new File(['invalid'], '2.png')], [page])).rejects.toMatchObject({
+      code: 'format',
+    })
+    expect(revoke).toHaveBeenCalledOnce()
+    expect(revoke).not.toHaveBeenCalledWith(page.src)
+    expect((await readArchive(await packProject(template(page))))['images/0001.png']).toEqual(png)
+    revokePages([page])
+  })
+
   it('sorts mixed files and archive paths numerically, ignoring hidden thumbnails', async () => {
     const book = zip({
       '第1章/10.PNG': png,

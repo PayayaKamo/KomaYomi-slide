@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { aspect, type Caption, type Page, type Project, type Shot } from '../core/types'
+import { reframe } from '../core/model'
 import {
   clamp,
   delta,
@@ -288,17 +289,15 @@ export default function Stage(props: StageProps) {
     }
   }
 
-  const shots =
-    preview?.kind === 'shot'
-      ? project.shots.map((s) => (s.id === preview.id ? { ...s, ...preview.frame } : s))
-      : project.shots
+  const { shots, captions: layers } =
+    preview?.kind === 'shot' ? reframe(project, preview.id, preview.frame) : project
   const textDrag = preview?.kind === 'caption' ? preview : null
   const captions = useMemo(
     () =>
-      project.captions
+      layers
         .filter((c) => c.pageId === page.id && (!c.shotId || c.shotId === shotId))
         .map((c) => (textDrag && c.id === textDrag.id ? { ...c, ...textDrag.point } : c)),
-    [project.captions, page.id, shotId, textDrag],
+    [layers, page.id, shotId, textDrag],
   )
   return (
     <div

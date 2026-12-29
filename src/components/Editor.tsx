@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import { useLang, useT, route } from '../i18n'
 import type { Lang } from '../i18n'
-import { changeRatio, makeCaption, makeShot, reorder } from '../core/model'
+import { changeRatio, makeCaption, makeShot, reframe, reorder } from '../core/model'
 import { aspect, uid, type Page, type Caption, type Shot, type Project } from '../core/types'
 import type { useWorkspace } from '../core/workspace'
 import Stage, { type StageTool } from './Stage'
@@ -109,7 +109,7 @@ export default function Editor({
   }
   function patchShot(id: string, patch: Partial<Shot>) {
     commit(
-      { ...p, shots: p.shots.map((s) => (s.id === id ? { ...s, ...patch } : s)) },
+      reframe(p, id, patch),
       patch.name !== undefined ? id + 'name' : patch.curve !== undefined ? id + 'curve' : '',
     )
   }

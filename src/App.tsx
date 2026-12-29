@@ -171,8 +171,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
         return replace(() => void loadProject(files[0]))
       }
       busy()
-      const images = await readPages(files)
       const base = ws.sample ? blank(files[0].name.replace(/\.[^.]+$/, '')) : p
+      const images = await readPages(files, base.pages)
       const shots = images.map((pg) => makeShot(pg, base.ratio))
       const next = { ...base, pages: [...base.pages, ...images], shots: [...base.shots, ...shots] }
       try {
@@ -287,7 +287,6 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
         hidden
         data-testid="project-file"
         type="file"
-        accept=".kys,.mnproj,.zip,application/zip,application/octet-stream"
         onChange={(e) => {
           void receive(Array.from(e.target.files ?? []), true)
           e.target.value = ''
