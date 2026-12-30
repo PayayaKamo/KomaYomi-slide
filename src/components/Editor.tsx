@@ -286,6 +286,14 @@ export default function Editor({
         <Menu
           className="projectMenu"
           label={t('Project menu|工程菜单|プロジェクトメニュー')}
+          status={
+            !ws.error && !ws.sample && (
+              <span className="saved" role="status">
+                <CloudCheck />
+                {ws.saved ? t('Saved locally|已保存到本机|保存済み') : t('Saving…|保存中…|保存中…')}
+              </span>
+            )
+          }
           trigger={
             <>
               <span>{p.name || 'Untitled'}</span>
@@ -336,17 +344,14 @@ export default function Editor({
             <CloudOff />
             {t('Save failed|保存失败|保存エラー')}
           </button>
-        ) : ws.sample ? (
-          <button className="saved openSamples" onClick={() => reset(true)}>
-            <BookOpen />
-            {t('Samples|演示工程|サンプル')}
-            <ChevronDown />
-          </button>
         ) : (
-          <span className="saved">
-            <CloudCheck />
-            {ws.saved ? t('Saved locally|已保存到本机|保存済み') : t('Saving…|保存中…|保存中…')}
-          </span>
+          ws.sample && (
+            <button className="saved openSamples" onClick={() => reset(true)}>
+              <BookOpen />
+              {t('Samples|演示工程|サンプル')}
+              <ChevronDown />
+            </button>
+          )
         )}
         <span className="grow" />
         <Language set={setLang} />

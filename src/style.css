@@ -267,9 +267,13 @@ hr {
   margin-left: 13px;
 }
 .projectMenu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   max-width: min(35%, 370px);
 }
 .projectMenu > button {
+  min-width: 0;
   font-size: 14px;
   font-weight: 570;
   padding: 6px;
@@ -1309,7 +1313,25 @@ dialog::backdrop,
     padding: 0 12px;
     gap: 5px;
   }
-  .saved {
+  /* Keep draft feedback visible without taking a second slot in the phone toolbar. */
+  .projectMenu:has(.saved) {
+    min-width: 94px;
+  }
+  .projectMenu:has(.saved) > button {
+    width: 100%;
+    padding-block: 2px 17px;
+  }
+  .projectMenu .saved {
+    position: absolute;
+    bottom: 2px;
+    left: 6px;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    pointer-events: none;
+  }
+  .projectMenu .saved svg {
     display: none;
   }
   .strip {
@@ -1409,6 +1431,14 @@ dialog::backdrop,
   .topbar .language {
     padding: 7px 5px;
   }
+  .topbar .openSamples {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 7px;
+  }
+  .topbar .openSamples svg:last-child {
+    display: none;
+  }
   .tools {
     justify-content: space-between;
     gap: 0;
@@ -1449,9 +1479,6 @@ dialog::backdrop,
   }
 }
 @media (max-width: 435px) {
-  .tools .zstep {
-    display: none;
-  }
   .tools button {
     padding-inline: 6px;
     min-width: 29px;
@@ -1468,12 +1495,14 @@ dialog::backdrop,
   .boardBar h2 svg {
     display: none;
   }
-  .tools .redo {
-    display: none;
-  }
   .topbar .danger {
     font-size: 0;
     gap: 0;
+  }
+}
+@media (max-width: 374px) {
+  .tools .zstep {
+    display: none;
   }
 }
 @media (max-height: 800px) {
@@ -1504,6 +1533,14 @@ dialog::backdrop,
   }
 }
 @media (max-height: 540px) {
+  .projectMenu .options {
+    max-height: calc(100dvh - 50px);
+    overflow-y: auto;
+  }
+  .projectMenu .options :is(a, button) {
+    padding-block: 5px;
+    min-height: 30px;
+  }
   .studio {
     grid-template-rows: 44px minmax(0, 1fr) auto;
   }

@@ -37,12 +37,14 @@ export function IconButton({ children, label, ...props }: ComponentProps<'button
 export function Menu({
   label,
   trigger,
+  status,
   children,
   side = 'left',
   className = '',
 }: {
   label: string
   trigger: ReactNode
+  status?: ReactNode
   children: ReactNode
   side?: 'left' | 'right'
   className?: string
@@ -71,6 +73,7 @@ export function Menu({
       <IconButton label={label} aria-expanded={show} onClick={() => toggle(!show)}>
         {trigger}
       </IconButton>
+      {status}
       {show && (
         <div className={'options ' + side} onClick={() => toggle(false)}>
           {children}
