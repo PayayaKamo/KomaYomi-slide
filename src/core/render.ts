@@ -90,7 +90,7 @@ export function pageLayers(p: Project, shot: Shot) {
   return p.captions.flatMap((c) => {
     if (c.pageId !== shot.pageId) return []
     if (!c.shotId || c.shotId === shot.id) return [{ caption: c, offset: 0 }]
-    if (!c.box || c.fixed || !shot.reading) return []
+    if (!c.box || c.fixed || c.reveal || !shot.reading) return []
     const owner = order.get(c.shotId)
     return owner !== undefined && p.shots[owner].reading === shot.reading
       ? [{ caption: c, offset: owner - index }]
@@ -106,7 +106,15 @@ function layersAt(p: Project, shot: Shot) {
   return layers
 }
 
-function paint(ctx: Context, p: Project, images: Images, index: number, camera: Camera, elapsed: number) {
+function paint(
+  ctx: Context,
+  p: Project,
+  images: Images,
+  index: number,
+  camera: Camera,
+  elapsed: number,
+  revealed?: boolean,
+) {
   const { width, height } = ctx.canvas
   const shot = p.shots[index]
   const image = images.get(shot.pageId)
@@ -122,6 +130,13 @@ function paint(ctx: Context, p: Project, images: Images, index: number, camera: 
   if (image) ctx.drawImage(image, 0, 0)
   const pageTime = pageElapsed(p, index, elapsed)
   for (const { caption: c, offset } of layersAt(p, shot)) {
+    // A click layer hides neither the text nor its paper before the reveal.
+    // Automatic playback uses the saved delay after reaching the panel.
+    let layerTime = offset < 0 ? Infinity : offset > 0 ? -1 : c.shotId === null ? pageTime : elapsed
+    if (c.reveal) {
+      layerTime = revealed === undefined ? time(elapsed - moveDuration(p, index)) : revealed ? Infinity : -1
+      if (layerTime < c.delay) continue
+    }
     // Switch in place to preserve layer order. A pinned caption always uses the
     // target crop, even when the artwork is still moving toward it.
     const frame = c.fixed && c.shotId !== null ? shot : camera
@@ -129,7 +144,7 @@ function paint(ctx: Context, p: Project, images: Images, index: number, camera: 
       current = frame
       setCamera(ctx, current, ratio)
     }
-    drawCaption(ctx, c, offset < 0 ? Infinity : offset > 0 ? -1 : c.shotId === null ? pageTime : elapsed)
+    drawCaption(ctx, c, layerTime)
   }
   ctx.restore()
 }
@@ -153,13 +168,20 @@ function fadeSurface(ctx: Context) {
 }
 
 /** Manual mode keeps the selected camera fixed while text animations finish. */
-export function renderHeldShot(ctx: Context, p: Project, images: Images, index: number, elapsed: number) {
+export function renderHeldShot(
+  ctx: Context,
+  p: Project,
+  images: Images,
+  index: number,
+  elapsed: number,
+  revealed?: boolean,
+) {
   const shot = p.shots[index]
-  if (shot) paint(ctx, p, images, index, shot, Math.max(0, elapsed))
+  if (shot) paint(ctx, p, images, index, shot, Math.max(0, elapsed), revealed)
 }
 
 /** Deterministic render shared by the player, scrubbing and video encoding. */
-export function renderFrame(ctx: Context, p: Project, images: Images, seconds: number) {
+export function renderFrame(ctx: Context, p: Project, images: Images, seconds: number, revealed?: boolean) {
   const index = shotIndexAt(p, seconds)
   if (index < 0) {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -170,17 +192,17 @@ export function renderFrame(ctx: Context, p: Project, images: Images, seconds: n
   const elapsed = Math.min(span(p, index), Math.max(0, time(seconds - shotStart(p, index))))
   const move = moveDuration(p, index)
   if (elapsed >= move) {
-    paint(ctx, p, images, index, shot, elapsed)
+    paint(ctx, p, images, index, shot, elapsed, revealed)
     return
   }
   const t = ease(shot.easing, elapsed / move)
   if (shot.transition === 'move' && previous.pageId === shot.pageId) {
-    paint(ctx, p, images, index, interpolate(previous, shot, t, aspect(p.ratio)), elapsed)
+    paint(ctx, p, images, index, interpolate(previous, shot, t, aspect(p.ratio)), elapsed, revealed)
   } else {
-    paint(ctx, p, images, index - 1, previous, span(p, index - 1))
+    paint(ctx, p, images, index - 1, previous, span(p, index - 1), revealed === undefined ? undefined : true)
     if (t === 0) return
     const buffer = fadeSurface(ctx)
-    paint(buffer, p, images, index, shot, elapsed)
+    paint(buffer, p, images, index, shot, elapsed, revealed)
     ctx.save()
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.globalAlpha *= t
@@ -189,7 +211,7 @@ export function renderFrame(ctx: Context, p: Project, images: Images, seconds: n
   }
 }
 
-function loadImage(src: string, name: string, signal?: AbortSignal) {
+export function loadImage(src: string, name: string, signal?: AbortSignal) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
     function cleanup() {

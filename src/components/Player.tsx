@@ -17,9 +17,21 @@ import {
   X,
 } from 'lucide-react'
 import { formatFileError, SlideFileError } from '../core/fileErrors'
-import { loadImages, renderFrame, renderHeldShot } from '../core/render'
+import { usePageWindow } from './usePageWindow'
+import { renderFrame, renderHeldShot } from '../core/render'
 import { aspect, type Project } from '../core/types'
-import { changeMode, endOf, goTo, planFor, seek, tick, togglePlay } from './playback'
+import {
+  advanceShot,
+  awaitingClick,
+  changeMode,
+  endOf,
+  goTo,
+  planFor,
+  seek,
+  switchReading,
+  tick,
+  togglePlay,
+} from './playback'
 import { ReadingSwitch } from './Samples'
 import './Player.css'
 
@@ -53,6 +65,7 @@ const copy = {
     full: 'Full screen',
     exit: 'Exit full screen',
     denied: 'Full screen is unavailable in this browser.',
+    reveal: 'Reveal translation',
     advance: 'Click or press Space for the next shot',
   },
   zh: {
@@ -75,6 +88,7 @@ const copy = {
     full: '全屏',
     exit: '退出全屏',
     denied: '此浏览器无法进入全屏模式。',
+    reveal: '单击显示译文',
     advance: '点击画面或按空格进入下一镜头',
   },
   ja: {
@@ -97,6 +111,7 @@ const copy = {
     full: '全画面表示',
     exit: '全画面表示を終了',
     denied: 'このブラウザーでは全画面表示にできません。',
+    reveal: 'クリックで訳文を表示',
     advance: '画面をタップするかスペースキーで次のショットへ',
   },
 }
@@ -123,7 +138,6 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   const plan = auto ? plans.auto : plans.manual
   const [head, setHead] = useState(() => goTo(plan, startIndex))
   const [speed, setSpeed] = useState(1)
-  const [images, setImages] = useState<Map<string, HTMLImageElement> | null>(null)
   const [error, setError] = useState<Error | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [size, setSize] = useState({ width: 1, height: 1 })
@@ -136,22 +150,44 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   const shot = project.shots[head.index]
   const doc = document as PlayerDocument
   const canFullscreen = doc.fullscreenEnabled || doc.webkitFullscreenEnabled
-  const ready = !!images && !error && !!shot
+  const { images, loaded } = usePageWindow(project, head.index, attempt, setError)
+  const ready = loaded && !error && !!shot
+  const started = useRef(false)
   const held = !auto && head.time >= endOf(plan, head.index)
   const ended = head.time >= plan.total
-  const controlsHidden = idle && ready && scrubbing.current === null
+  const controlsHidden = idle && !error && scrubbing.current === null
   const drawTime = Math.min(head.time, plan.stillAt[head.index] ?? head.time)
-  const playLabel = head.running ? t.pause : ended ? t.replay : held ? t.next : t.play
+  const pending = awaitingClick(plan, head)
+  const revealed = auto ? undefined : !!head.revealed
+  const playLabel = head.running
+    ? t.pause
+    : held && pending
+      ? t.reveal
+      : ended
+        ? t.replay
+        : held
+          ? t.next
+          : t.play
+
+  const hide = useCallback(() => {
+    window.clearTimeout(hideTimer.current)
+    setIdle(true)
+    setDenied(false)
+  }, [])
 
   const wake = useCallback(() => {
     setIdle(false)
-    setDenied(false)
     window.clearTimeout(hideTimer.current)
     hideTimer.current = window.setTimeout(() => {
-      setIdle(true)
-      setDenied(false)
+      // Never take the slider or speed picker away during an interaction.
+      if (scrubbing.current === null && !root.current?.querySelector('.ky-player__hud :focus')) hide()
     }, 2700)
-  }, [])
+  }, [hide])
+
+  function nearEdge(y: number) {
+    const height = root.current!.clientHeight
+    return Math.min(y, height - y) < Math.min(96, height * 0.18)
+  }
 
   useLayoutEffect(() => {
     const last = document.activeElement
@@ -167,7 +203,13 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       })
     }
     const observer = new ResizeObserver(fit)
-    const sync = () => setFullscreen(screenElement(document) === element)
+    const sync = () => {
+      const active = screenElement(document) === element
+      setFullscreen(active)
+      element.focus({ preventScroll: true })
+      if (active) hide()
+      else wake()
+    }
     observer.observe(element)
     fit()
     document.addEventListener('fullscreenchange', sync)
@@ -179,7 +221,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       document.removeEventListener('webkitfullscreenchange', sync)
       window.clearTimeout(hideTimer.current)
     }
-  }, [project.ratio])
+  }, [project.ratio, hide, wake])
 
   async function toggleScreen() {
     const element = root.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null
@@ -192,44 +234,31 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       else element.webkitRequestFullscreen?.()
     } catch {
       setDenied(true)
+      wake()
     }
   }
 
   useEffect(() => {
-    const controller = new AbortController()
-    setError(null)
-    setImages(null)
-    loadImages(project, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) {
-          setImages(result)
-          wake()
-        }
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e)
-      })
-    return () => controller.abort()
-  }, [project, attempt, wake])
+    if (ready && !started.current) {
+      started.current = true
+      if (!screenElement(document)) wake()
+    }
+  }, [ready, wake])
 
   useLayoutEffect(() => {
-    if (!images || error) return
+    if (!ready) return
     const ctx = canvas.current?.getContext('2d', { alpha: false })
     try {
       if (!ctx) throw new SlideFileError('canvas')
       if (!shot || plan.total <= 0) throw new SlideFileError('timeline')
       if (held) {
         const elapsed = Math.round((drawTime - plan.starts[head.index]) * 1e6) / 1e6
-        renderHeldShot(ctx, plan.project, images, head.index, elapsed)
-      } else renderFrame(ctx, plan.project, images, drawTime)
+        renderHeldShot(ctx, plan.project, images, head.index, elapsed, revealed)
+      } else renderFrame(ctx, plan.project, images, drawTime, revealed)
     } catch (e) {
       setError(e instanceof Error ? e : new SlideFileError('canvas'))
     }
-  }, [plan, head.index, drawTime, shot, images, size, held, error])
-
-  useEffect(() => {
-    if (auto && !head.running) wake()
-  }, [auto, head.running, wake])
+  }, [plan, head.index, drawTime, shot, images, size, held, ready, revealed])
 
   useEffect(() => {
     if (!ready || !head.running) return
@@ -254,6 +283,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
 
   function jump(step: number) {
     setHead((h) => {
+      if (step === 1) return advanceShot(plan, h)
       const target = h.index + step
       if (target < 0 || target >= plan.starts.length) return h
       return goTo(plan, target)
@@ -265,7 +295,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   }
 
   function clickScreen() {
-    if (auto || ended || head.index === plan.starts.length - 1) toggle()
+    if (!pending && (auto || ended || head.index === plan.starts.length - 1)) toggle()
     else jump(1)
   }
 
@@ -279,7 +309,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   function key(event: KeyboardEvent) {
     event.stopImmediatePropagation()
     if (event.metaKey || event.altKey || event.ctrlKey) return
-    wake()
+    if (!fullscreen || event.key === 'Tab') wake()
     if (event.key === 'Tab') {
       const nodes = root.current!.querySelectorAll<HTMLElement>(
         'button:enabled, input:enabled, select:enabled',
@@ -328,6 +358,10 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       case 'k':
         if (!event.repeat) toggle()
         break
+      case 'r':
+        if (!event.repeat && !auto && plan.reveals.has(shot.id))
+          setHead((h) => ({ ...h, revealed: !h.revealed }))
+        break
       case 'm':
         if (!event.repeat) switchMode()
         break
@@ -355,7 +389,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
     event.currentTarget.setPointerCapture(event.pointerId)
     root.current!.focus({ preventScroll: true })
     const y = event.clientY
-    const reveal = controlsHidden && (y < 80 || y > root.current!.clientHeight - 100)
+    const reveal = controlsHidden && nearEdge(y)
     drag.current = { x: event.clientX, y, reveal }
   }
 
@@ -365,6 +399,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
     drag.current = null
     const dx = event.clientX - p.x,
       dy = event.clientY - p.y
+    if (fullscreen && !p.reveal) hide()
     if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.4)) jump(dx < 0 ? 1 : -1)
     else if (!p.reveal && Math.hypot(dx, dy) < 14) clickScreen()
   }
@@ -388,8 +423,16 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   const marks = useMemo(() => {
     const stride = Math.ceil(plan.starts.length / 300)
     return plan.starts.map((time, i) =>
-      plan.total > 0 && i > 0 && i % stride === 0 ? (
-        <i key={i} style={{ left: (time / plan.total) * 100 + '%' }} />
+      plan.total > 0 &&
+      i > 0 &&
+      (i % stride === 0 || plan.project.shots[i].reading !== plan.project.shots[i - 1].reading) ? (
+        <i
+          className={
+            plan.project.shots[i].reading !== plan.project.shots[i - 1].reading ? 'is-reading' : undefined
+          }
+          key={i}
+          style={{ left: (time / plan.total) * 100 + '%' }}
+        />
       ) : null,
     )
   }, [plan])
@@ -405,11 +448,23 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       data-shot={head.index + 1}
       data-auto={auto}
       data-running={ready && head.running}
+      data-revealed={revealed}
       data-idle={controlsHidden}
       tabIndex={-1}
-      onPointerMove={wake}
-      onPointerDown={wake}
-      onFocus={wake}
+      onPointerMove={(e) => {
+        // A pointer crossing the artwork should not resize it during a presentation.
+        if (e.pointerType === 'touch' || drag.current || !(e.movementX || e.movementY)) return
+        if (!fullscreen || !controlsHidden || nearEdge(e.clientY)) wake()
+      }}
+      onPointerDown={() => {
+        if (!controlsHidden) wake()
+      }}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget) wake()
+      }}
+      onBlur={(e) => {
+        if (e.target !== e.currentTarget) wake()
+      }}
       onClick={(e) => {
         if (e.detail && e.target instanceof Element && e.target.closest('button'))
           root.current?.focus({ preventScroll: true })
@@ -423,6 +478,11 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
         aria-label={shot?.name}
         onPointerDown={press}
         onPointerUp={release}
+        onClick={(e) => {
+          // A touch synthesizes a mouse click after pointerup. Revealing earlier
+          // would send that same tap to the newly exposed seek bar or button.
+          if (controlsHidden && nearEdge(e.clientY)) wake()
+        }}
         onPointerCancel={() => {
           drag.current = null
         }}
@@ -440,10 +500,9 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
         <ReadingSwitch
           shots={project.shots}
           index={head.index}
-          restart
           pick={(i) => {
             wake()
-            setHead(goTo(plan, i))
+            setHead((h) => switchReading(plan, h, i))
           }}
         />
         {onEdit && (
@@ -468,7 +527,13 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
             <>
               <CircleAlert size={24} />
               <span>{formatFileError(error, lang)}</span>
-              <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  setAttempt((n) => n + 1)
+                }}
+              >
                 {t.retry}
               </button>
             </>
@@ -480,16 +545,16 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
           )}
         </div>
       )}
-      {ready && (
+      {!error && (ready || started.current) && (
         <>
-          {denied && (
-            <div className="ky-player__notice" role="status">
-              {t.denied}
-            </div>
-          )}
           <div className="ky-player__bottom ky-player__hud">
-            {!auto && head.index < plan.starts.length - 1 && (
-              <div className="ky-player__hint">{t.advance}</div>
+            {denied && (
+              <div className="ky-player__notice" role="status">
+                {t.denied}
+              </div>
+            )}
+            {!auto && (pending || head.index < plan.starts.length - 1) && (
+              <div className="ky-player__hint">{pending ? t.reveal : t.advance}</div>
             )}
             <div className="ky-player__row">
               <div className="ky-player__transport">
@@ -520,11 +585,11 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
                 </button>
                 <button
                   type="button"
-                  disabled={head.index >= project.shots.length - 1}
+                  disabled={!pending && head.index >= project.shots.length - 1}
                   onClick={() => jump(1)}
                   data-testid="player-next"
-                  aria-label={t.next}
-                  title={t.next + ' (→)'}
+                  aria-label={pending ? t.reveal : t.next}
+                  title={(pending ? t.reveal : t.next) + ' (→)'}
                 >
                   <SkipForward size={17} fill="currentColor" />
                 </button>

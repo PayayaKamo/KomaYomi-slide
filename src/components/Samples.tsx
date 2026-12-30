@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BookOpen, ChevronRight, Play, Download } from 'lucide-react'
 import { useT } from '../i18n'
 import { samples, galleryEntry, readings, type Mode, type SampleId } from '../samples'
 import type { Shot } from '../core/types'
+import { linkedShots } from '../core/readings'
 import { Select } from './Common'
 
 export function SamplePicker({
@@ -64,7 +65,7 @@ export function SamplePicker({
       </div>
       <p>
         {t(
-          'Each language starts on the first panel. Translations appear as the camera moves.|每种语言都从第一格开始。镜头移动时，译文会依次出现在气泡里。|言語が切り替わると最初のコマに戻り、カメラの動きに合わせて吹き出しに訳文が表示されます。',
+          'Tap JA, ZH or EN to compare the same panel. Each full reading starts at panel one.|点 JA、ZH 或 EN 对照同一格。整话播完后，下一种语言从第一格开始。|JA・ZH・EN で同じコマを比較できます。各言語の通し再生は最初のコマから始まります。',
         )}
       </p>
     </div>
@@ -75,36 +76,35 @@ export function ReadingSwitch({
   shots,
   index,
   pick,
-  restart = false,
 }: {
   shots: Shot[]
   index: number
   pick: (i: number) => void
-  restart?: boolean
 }) {
   const t = useT()
   const shot = shots[index]
-  const languages = Array.from(new Set(shots.map((s) => s.reading))).filter((l) => l !== undefined)
+  const languages = useMemo(
+    () => Array.from(new Set(shots.map((s) => s.reading))).filter((l) => l !== undefined),
+    [shots],
+  )
   if (!shot?.reading || languages.length < 2) return null
-  const ordinal = shots
-    .slice(0, index)
-    .filter((s) => s.pageId === shot.pageId && s.reading === shot.reading).length
+  const links = linkedShots(shots, index)
   return (
     <div className="readingSwitch">
       {languages.map((l) => {
-        const targets = shots.filter((s) => s.reading === l && (restart || s.pageId === shot.pageId))
-        const target = targets[restart ? 0 : ordinal] ?? targets.at(-1)
-        const hint = restart
-          ? t('Start reading in|从头播放|最初から再生')
-          : t('Show this panel in|对照这格|このコマを表示')
+        const target = l === shot.reading ? index : links[l]
+        const hint =
+          target === undefined
+            ? t('No matching panel|没有对应分格|対応するコマがありません')
+            : t('Show this panel in|对照这格|このコマを表示')
         return (
           <button
             key={l}
             type="button"
             title={hint + ' · ' + l.toUpperCase()}
-            disabled={!target}
+            disabled={target === undefined}
             aria-pressed={l === shot.reading}
-            onClick={() => target && pick(shots.indexOf(target))}
+            onClick={() => target !== undefined && target !== index && pick(target)}
           >
             {l.toUpperCase()}
           </button>

@@ -8,7 +8,7 @@ Turn manga pages into a guided reading or a video. Frame a panel, move the camer
 
 ## Play a chapter
 
-Watch the camera follow the Japanese pages first. It returns to the opening panel for each translation. As the camera moves, the covered speech bubbles fill with vertical Simplified Chinese or horizontal English. Choose a link to start playback.
+Follow the Japanese edition panel by panel. Switch languages at any point to compare the same panel in the supplied Chinese or English edition. Let a reading finish and the next language starts at the opening panel.
 
 | Sample | Chapter | Pages | Full reading | With Chinese | With English |
 | --- | --- | --- | --- | --- | --- |
@@ -19,9 +19,9 @@ Watch the camera follow the Japanese pages first. It returns to the opening pane
 On the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player), choose **Reading order** and click the **.kys** download icon beside a chapter to save that version as an editable project.
 
 1. The editor opens `gochiusa-14` on first use. Save any draft as `.kys` before switching chapters through **Load sample** in the project menu.
-2. Select a panel with dialogue. Use **JA**, **ZH** and **EN** in the editor to compare the same panel. Double-click a translated line to edit it. The Japanese lettering is part of the image.
-3. Drag a corner of the camera frame and press **P** to preview the move. In the player, each language button jumps to the **start** of that reading.
-4. Choose **Present** to pause after each shot for discussion. Click, press a key or swipe to continue.
+2. Select a panel and compare **JA**, **ZH** and **EN**. Printed dialogue is part of each image. You can edit separate text layers.
+3. Press **P** to preview from that shot. Pause with **K** during a move and switch languages. The camera stays at the same point in the move.
+4. Choose **Present** to stop for discussion after each shot. In full screen, press **Tab** or tap the top or bottom edge to show the controls.
 
 See [sample sources and limitations](docs/artwork.md) for credits, artwork and translation details.
 
@@ -29,7 +29,7 @@ See [sample sources and limitations](docs/artwork.md) for credits, artwork and t
 
 - Drop in images, a ZIP or a CBZ chapter. Each page starts with a shot. Reuse panel order from a packaged KomaYomi project.
 - Draw and reorder shots. Control size, position, path curvature, transition, easing and hold time. Use a move, crossfade or cut. Switch between landscape, portrait and square output.
-- Choose **Add reading pass** to repeat the Japanese camera sequence in Chinese or English. **Mask original text** hides the printed lettering while the translation appears.
+- Choose **Translate** (**B**), drag around dialogue and type your translation. In Manual, click once to reveal the translation and again to advance. Use **Add reading pass** to repeat a Japanese sequence with your own translations.
 - Add editable text to a shot or page. Set vertical or horizontal writing, adjust the font and background, and time a fade, rise or character-by-character reveal. Translation text is entered by the author or imported from reader notes.
 - Scrub, change playback speed, present full screen or export a silent video. The player and video exporter share the same renderer.
 
@@ -41,7 +41,7 @@ See [sample sources and limitations](docs/artwork.md) for credits, artwork and t
 | **KomaYomi Reader** · `.mnproj` | An illustrated reading edition with panels and translation notes for [KomaYomi Online](https://payayakamo.github.io/KomaYomi-online/). Keep the `.kys` for animation. |
 | **Video** · MP4 or WebM | A rendered silent sequence with a 1280 or 1920 pixel long edge. The browser selects the available encoder. |
 
-The Slide editor and player inspect each archive’s contents. For a packaged `.mnproj`, choose one image language and optionally bring in translation notes. Relink and package reference-only files in the reader first. See [project exchange](docs/reader.md) for the exact conversion rules.
+The editor and player recognize both formats by their contents. A packaged `.mnproj` with several supported image languages opens with **Linked editions** selected. Choose a single language to include translation notes. Relink and package reference-only files in the reader first. See [project exchange](docs/reader.md).
 
 **Keep a downloaded backup.** The editor maintains one local draft per site and browser profile. Clearing site data can remove it. Opening a file in the web player leaves that draft alone until you confirm that you want to edit. Both project formats can expose the full original artwork, including material outside the camera. Use video when only the framed result should be visible.
 
@@ -86,8 +86,8 @@ Set `PLAYWRIGHT_CHANNEL` to `msedge`, `chromium`, `firefox` or `webkit` for othe
 ```text
 src/core/          Project model, layout, animation, renderer, video and archive I/O
 src/components/    Editor, stage, properties, storyboard, player and searchable guide
-src/samples/       Sample panel coordinates and bilingual speech bubble overlays
-public/            App icons, web manifest and Japanese sample pages
+src/samples/       Camera positions and timing for each sample chapter
+public/            App icons, web manifest and sample pages in Japanese, Chinese and English
 docs/              Markdown sources, design decisions and screenshots
 scripts/           Offline build, dependency notices, sample preparation and capture
 tests/             Unit and archive tests

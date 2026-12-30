@@ -3,6 +3,8 @@ export type Easing = 'smooth' | 'linear' | 'in' | 'out'
 export type Transition = 'move' | 'fade' | 'cut'
 export type Effect = 'none' | 'fade' | 'rise' | 'type'
 export interface Page {
+  group?: string // Same logical page across image editions.
+  edition?: Reading
   id: string
   name: string
   width: number
@@ -12,6 +14,7 @@ export interface Page {
 export type Reading = 'ja' | 'zh' | 'en'
 export interface Shot {
   reading?: Reading
+  panelId?: string // Stable across corresponding shots, including after reordering.
   id: string
   pageId: string
   name: string
@@ -28,6 +31,7 @@ export interface Caption {
   id: string
   pageId: string
   shotId: string | null // null = visible across that page
+  reveal?: boolean // Cover and show on manual click. Auto delay starts after the move.
   box?: { width: number; height: number } // speech balloon mask in source pixels
   fixed?: boolean // shot layers only, relative to the final camera throughout the move
   text: string

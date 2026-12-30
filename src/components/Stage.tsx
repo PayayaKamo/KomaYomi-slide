@@ -10,18 +10,20 @@ import {
   mid,
   newFrame,
   onPage,
+  onStage,
   origin,
   panForAnchor,
   resizeFrame,
   viewAt,
   type Corner,
   type Point,
+  type Rect,
   type Size,
 } from './stageGeometry'
 import { Frames, TextLayer } from './StageLayers'
 import './Stage.css'
 
-export type StageTool = 'select' | 'hand' | 'shot' | 'text'
+export type StageTool = 'select' | 'hand' | 'shot' | 'text' | 'translate'
 export interface StageProps {
   project: Project
   page: Page
@@ -34,6 +36,8 @@ export interface StageProps {
   onPatchCaption: (id: string, patch: Partial<Caption>) => void
   onAddShot: (x: number, y: number, width: number) => void
   onAddCaption: (x: number, y: number) => void
+  onAddTranslation: (x: number, y: number, width: number, height: number) => void
+  hideTranslations: boolean
   onEditCaption: (id: string) => void
   showPath: boolean
   zoom: number
@@ -43,9 +47,24 @@ export interface StageProps {
 }
 
 const labels = {
-  en: { stage: 'Manga canvas', shot: 'Camera frame', caption: 'Text layer' },
-  zh: { stage: '漫画编辑画布', shot: '画布镜头', caption: '画布文字' },
-  ja: { stage: 'マンガ編集キャンバス', shot: 'カメラ枠', caption: 'テキストレイヤー' },
+  en: {
+    stage: 'Manga canvas',
+    shot: 'Camera frame',
+    caption: 'Text layer',
+    translate: 'Drag around the dialogue, then type your translation.',
+  },
+  zh: {
+    stage: '漫画编辑画布',
+    shot: '画布镜头',
+    caption: '画布文字',
+    translate: '拖框圈住原文，松开后输入译文。',
+  },
+  ja: {
+    stage: 'マンガ編集キャンバス',
+    shot: 'カメラ枠',
+    caption: 'テキストレイヤー',
+    translate: '原文をドラッグで囲み、訳文を入力します。',
+  },
 }
 
 type Frame = Point & { width: number }
@@ -53,17 +72,42 @@ type Action =
   | { kind: 'pan'; deselect: boolean }
   | { kind: 'pinch'; zoom: number; span: number }
   | { kind: 'shot'; shot: Shot; corner?: Corner }
-  | { kind: 'caption'; caption: Caption }
-  | { kind: 'draw' | 'text' }
+  | { kind: 'caption'; caption: Caption; corner?: Corner }
+  | { kind: 'draw' | 'text' | 'translate' }
 type Gesture = Action & { start: Point; source: Point; moved: boolean }
 type Preview =
   | { kind: 'shot'; id: string; frame: Frame }
-  | { kind: 'caption'; id: string; point: Point }
+  | { kind: 'caption'; id: string; point: Point & { box?: Size } }
   | { kind: 'draw'; frame: Frame }
+  | { kind: 'translate'; rect: Rect }
 
 const quantize = (n: number) => Math.round(clamp(n, -1_000_000, 1_000_000) * 100) / 100
 const clean = (p: Point) => ({ x: quantize(p.x), y: quantize(p.y) })
 const cleanFrame = (f: Frame) => ({ ...clean(f), width: quantize(f.width) })
+
+function balloonRect(a: Point, b: Point): Rect {
+  return {
+    x: quantize(Math.min(a.x, b.x)),
+    y: quantize(Math.min(a.y, b.y)),
+    width: clamp(quantize(Math.abs(a.x - b.x)), 1, 65536),
+    height: clamp(quantize(Math.abs(a.y - b.y)), 1, 65536),
+  }
+}
+
+// A speech balloon has independent width and height. Keep its opposite corner
+// fixed while the selected corner follows the pointer at any canvas zoom.
+function resizeBalloon(c: Caption, corner: Corner, drag: Point) {
+  const previous = c.box!
+  const dx = corner.endsWith('w') ? -1 : 1,
+    dy = corner.startsWith('n') ? -1 : 1
+  const width = clamp(quantize(previous.width + dx * drag.x), 1, 65536)
+  const height = clamp(quantize(previous.height + dy * drag.y), 1, 65536)
+  return {
+    x: quantize(c.x + (dx * (width - previous.width)) / 2),
+    y: quantize(c.y + (dy * (height - previous.height)) / 2),
+    box: { width, height },
+  }
+}
 
 export default function Stage(props: StageProps) {
   const label = labels[props.lang ?? 'en']
@@ -88,7 +132,17 @@ export default function Stage(props: StageProps) {
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
-    return () => observer.disconnect()
+    // Pointer handlers finish placement and open the inspector before a
+    // touch-generated click. Suppress that click so it can't toggle a field
+    // that just appeared under the finger.
+    const finishTouch = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault()
+    }
+    el.addEventListener('touchend', finishTouch, { passive: false })
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('touchend', finishTouch)
+    }
   }, [])
 
   function cancel() {
@@ -101,7 +155,7 @@ export default function Stage(props: StageProps) {
   useLayoutEffect(() => {
     cancel()
     setPan(origin)
-  }, [page.id, fitKey])
+  }, [page.group ?? page.id, fitKey])
 
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => {
@@ -164,11 +218,13 @@ export default function Stage(props: StageProps) {
     if (space || tool === 'hand' || event.button === 1) return { kind: 'pan', deselect: false }
     if (tool === 'shot') return { kind: 'draw' }
     if (tool === 'text') return { kind: 'text' }
+    if (tool === 'translate') return { kind: 'translate' }
     const target = event.target as HTMLElement
-    const caption = project.captions.find((c) => c.id === target.dataset.caption && c.pageId === page.id)
+    const captionId = target.dataset.caption ?? target.dataset.captionOwner
+    const caption = project.captions.find((c) => c.id === captionId && c.pageId === page.id)
     if (caption) {
       onSelect(caption.shotId ?? shotId, caption.id)
-      return { kind: 'caption', caption }
+      return { kind: 'caption', caption, corner: target.dataset.boxCorner as Corner | undefined }
     }
     const shot = project.shots.find((s) => s.id === target.dataset.shot && s.pageId === page.id)
     if (shot) {
@@ -220,13 +276,17 @@ export default function Stage(props: StageProps) {
     }
     if (g.kind === 'caption') {
       const { caption } = g
-      const point = clean({ x: caption.x + drag.x, y: caption.y + drag.y })
+      const point =
+        g.corner && caption.box
+          ? resizeBalloon(caption, g.corner, drag)
+          : clean({ x: caption.x + drag.x, y: caption.y + drag.y })
       return { kind: 'caption', id: caption.id, point }
     }
     if (g.kind === 'draw') {
       const frame = newFrame(g.source, end, ratio, minWidth)
       return { kind: 'draw', frame: cleanFrame(frame) }
     }
+    if (g.kind === 'translate') return { kind: 'translate', rect: balloonRect(g.source, end) }
     return null
   }
 
@@ -266,6 +326,22 @@ export default function Stage(props: StageProps) {
       const { x, y } = clean(onPage(point, view))
       props.onAddCaption(x, y)
       onTool('select')
+    } else if (g.kind === 'translate') {
+      const rect = balloonRect(g.source, onPage(point, view))
+      if (moved) {
+        if (Math.min(rect.width, rect.height) * view.scale < 3) return
+        props.onAddTranslation(
+          quantize(rect.x + rect.width / 2),
+          quantize(rect.y + rect.height / 2),
+          rect.width,
+          rect.height,
+        )
+      } else {
+        // A tap creates a starter balloon that can be resized by its handles.
+        const width = Math.max(1, Math.round(page.width * 0.1))
+        props.onAddTranslation(quantize(g.source.x), quantize(g.source.y), width, width * 2)
+      }
+      onTool('select')
     } else if (g.kind === 'draw') {
       const width = Math.max(1, Math.min(page.width, page.height * ratio) * 0.6)
       const frame = moved
@@ -280,7 +356,7 @@ export default function Stage(props: StageProps) {
       if (change?.kind === 'shot') props.onPatchShot(change.id, change.frame)
       if (change?.kind === 'caption') props.onPatchCaption(change.id, change.point)
       lastTap.current = null
-    } else if (g.kind === 'caption') {
+    } else if (g.kind === 'caption' && !g.corner) {
       const time = performance.now(),
         id = g.caption.id
       if (lastTap.current?.id === id && time - lastTap.current.time < 400) {
@@ -294,13 +370,16 @@ export default function Stage(props: StageProps) {
   const { shots, captions: layers } = scene
   const active = shots.find((s) => s.id === shotId)
   const textDrag = preview?.kind === 'caption' ? preview : null
+  const translation = preview?.kind === 'translate' ? onStage(preview.rect, view) : null
   const captions = useMemo(
     () =>
       (active
         ? pageLayers(scene, active).map((l) => l.caption)
         : layers.filter((c) => c.pageId === page.id && !c.shotId)
-      ).map((c) => (textDrag && c.id === textDrag.id ? { ...c, ...textDrag.point } : c)),
-    [scene, active, layers, page.id, textDrag],
+      )
+        .filter((c) => !props.hideTranslations || !(c.box || c.reveal))
+        .map((c) => (textDrag && c.id === textDrag.id ? { ...c, ...textDrag.point } : c)),
+    [scene, active, layers, page.id, textDrag, props.hideTranslations],
   )
   return (
     <div
@@ -350,10 +429,26 @@ export default function Stage(props: StageProps) {
             selected={shotId}
             ratio={ratio}
             view={view}
-            showPath={props.showPath}
+            showPath={props.showPath && tool !== 'translate'}
             preview={preview?.kind === 'draw' ? preview.frame : null}
             onSelect={(id) => onSelect(id, null)}
           />
+          {translation && (
+            <div
+              className="ky-translation-preview"
+              style={{
+                left: translation.x,
+                top: translation.y,
+                width: translation.width,
+                height: translation.height,
+              }}
+            />
+          )}
+          {tool === 'translate' && !translation && !panning && (
+            <span className="ky-translation-hint" role="status">
+              {label.translate}
+            </span>
+          )}
         </>
       )}
     </div>

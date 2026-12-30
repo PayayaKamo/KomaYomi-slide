@@ -16,9 +16,9 @@ The editor takes two cues from presentation software. [Freeform scenes](https://
 
 ## Multilingual readings
 
-The [sample builder](../src/samples/index.ts) produces the same version 1 project that an author edits. Each pass uses a distinct set of shots pointing to the same image assets. The optional `reading` field selects the language. Array order remains the playback order. The editor locates the corresponding shot by page and ordinal within that language. The player seeks to the first shot of the selected language.
+The [sample builder](../src/samples/index.ts) produces an ordinary version 1 project. Separate images of a page share a `group` and carry an `edition` tag. Each shot has a `reading` and a `panelId` shared by the matching shots across languages. `src/core/readings.ts` falls back to page and ordinal for older projects. Switching maps progress within the transition or hold to the corresponding phase of the destination shot and preserves the playback state. Sequential playback follows array order.
 
-A shot caption with a `box` can hide original lettering across all shots on the same page in that reading. The renderer compares the owning shot’s index with the current index. A future caption paints the background alone, the current caption follows its animation clock and a past caption paints the complete line. This keeps page masks consistent when seeking, replaying or exporting video. Ordinary page layers remain visible across languages. See [sample preparation](artwork.md#rebuild-the-samples) for source coordinates and credits.
+A boxed, unpinned caption can mask a bubble across a reading. The renderer uses the owning shot’s index to draw the background before that shot, animate during it and retain the text afterward. A shot layer with `reveal: true` uses a separate rule. In Manual, the playhead controls the visibility of the background and translation together. Auto and video use the shot clock minus the incoming transition duration. Page layers follow a single page ID. See [sample preparation](artwork.md#rebuild-the-samples) for source coordinates and credits.
 
 ## Video
 
@@ -29,7 +29,7 @@ During export the browser holds the output in memory. For a large chapter, start
 ## Documents, storage and trust boundaries
 
 - The [Slide archive](format.md) stores source bytes and declarative JSON. `archive.ts` checks entry names, sizes and checksums before use. `manifest.ts` reconstructs the typed data with validated identifiers, references, values and enumerations. Imported page sources must resolve to archive members.
-- [Reader exchange](reader.md) maps the reader’s normalized panel rectangles and aligned language editions into one image sequence. The reader format has no playback clock. Keep the original multi-edition project and the edited presentation.
+- [Reader exchange](reader.md) maps normalized panel rectangles into image coordinates. Linked imports align editions by volume, chapter and page and reuse an available image for missing editions. A single-language import can include translation notes. Export writes one edition. Preserve the multi-edition reader source and the animated `.kys` separately.
 - `workspace.ts` retains up to 60 undo steps and keeps image handles alive while a history entry or save refers to them. `draft.ts` checks the draft revision and writes changes atomically. A stale tab may download its changes.
 - `scripts/offline.mjs` hashes the build and generates a service worker with a scoped asset list. The worker installs a complete cache before activation. It does not cache user documents. The guide compiles only bundled Markdown. Imported caption text is never interpreted as markup.
 

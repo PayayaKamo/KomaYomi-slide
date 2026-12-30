@@ -1480,8 +1480,18 @@ dialog::backdrop,
 }
 @media (max-width: 435px) {
   .tools button {
-    padding-inline: 6px;
-    min-width: 29px;
+    padding-inline: 5px;
+    min-width: 27px;
+  }
+  .tools:has(.compareText) {
+    padding-inline: 1px;
+  }
+  .tools:has(.compareText) button:not(.zoom) {
+    min-width: 25px;
+    padding-inline: 4px;
+  }
+  .tools .zoom {
+    font-size: 11px;
   }
   .studio .topbar button {
     flex-shrink: 0;

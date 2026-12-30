@@ -20,7 +20,7 @@ import {
   formatFileError,
   revokePages,
 } from './core/files'
-import { importReader, inspectProject, exportReader } from './core/reader'
+import { importReader, inspectProject, exportReader, readerLanguages } from './core/reader'
 import { openArchive } from './core/archive'
 import { samples, readings, type Mode, type SampleId } from './samples'
 import { SamplePicker } from './components/Samples'
@@ -155,14 +155,14 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
     ws.replace(project, sample)
     select(project.shots[0]?.pageId, project.shots[0]?.id)
     close()
-    if (viewer) play(true)
+    if (viewer) play(!project.captions.some((c) => c.reveal))
   }
   const busy = () =>
     show({ kind: 'busy', message: t('Opening files…|正在打开文件…|ファイルを開いています…') })
   async function convert(file: File) {
     busy()
     try {
-      load(await importReader(file, edition, translations))
+      load(await importReader(file, edition, edition !== '*' && translations))
     } catch (err) {
       report(err)
     }
@@ -172,7 +172,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
     try {
       const info = await inspectProject(file)
       if (info.kind === 'reader') {
-        choose(info.languages.find((l) => l === 'ja' || l === 'jp') ?? info.languages[0])
+        const choices = readerLanguages(info.languages)
+        choose(choices.length > 1 ? '*' : (choices[0] ?? info.languages[0]))
         include(false)
         show({ kind: 'convert', languages: info.languages, file })
       } else load(await unpackProject(file))
@@ -272,6 +273,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const replacing = t(
     'Edit this project here? This will replace the editor’s local draft.|在这里编辑此工程？这将替换编辑器内的本地草稿。|このプロジェクトを編集しますか？エディターの下書きが置き換わります。',
   )
+  const provided = Array.from(new Set(p.pages.map((pg) => pg.edition))).filter((l) => l !== undefined)
+  const exportLanguages = provided.length ? provided : langs
   const editionLabel = t('Image language|图片语言|画像の言語')
   if (!ws.ready)
     return (
@@ -433,7 +436,7 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
             <button
               disabled={!p.pages.length}
               onClick={() => {
-                choose('ja')
+                choose(provided[0] ?? 'ja')
                 show({ kind: 'reader' })
               }}
             >
@@ -528,7 +531,7 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           <label className="line">
             {editionLabel}
             <Select value={edition} onChange={(e) => choose(e.target.value)}>
-              {langs.map((l) => (
+              {exportLanguages.map((l) => (
                 <option value={l} key={l}>
                   {languageNames[l]}
                 </option>
@@ -545,12 +548,18 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
         <Modal title={readLabel} close={close}>
           <p>
             {t(
-              'Choose an edition to turn its panels into shots. Your original file stays intact.|选择一个语言版本，将分格转为镜头。原文件保持不变。|言語を選ぶとコマをカットに変換します。元のファイルは変更されません。',
+              'Choose which artwork to import. Matching panels in different editions can be compared during playback.|选择要导入的原图版本。多语导入后，演示时可以切换到其他语言的同一格。|読み込む画像を選択します。複数の言語を読み込むと、再生中に同じコマを比較できます。',
             )}
           </p>
           <label className="line">
             {editionLabel}
             <Select value={edition} onChange={(e) => choose(e.target.value)}>
+              {readerLanguages(dialog.languages).length > 1 && (
+                <option value="*">
+                  {t('Linked editions|多语原图联动|複数言語を連動')} ·{' '}
+                  {readerLanguages(dialog.languages).join(' / ').toUpperCase()}
+                </option>
+              )}
               {dialog.languages.map((l) => (
                 <option value={l} key={l}>
                   {l}
@@ -558,12 +567,20 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
               ))}
             </Select>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={translations} onChange={(e) => include(e.target.checked)} />
-            {t(
-              'Include translation notes as text layers|将翻译笔记转为文字图层|翻訳ノートをテキストとして追加',
-            )}
-          </label>
+          {edition === '*' ? (
+            <p>
+              {t(
+                'Uses the supplied pages without extra text layers. Missing pages use the available artwork.|直接使用各语言原图，不叠加译文。缺页时沿用已有版本的图片。|各言語の原画を使い、訳文は重ねません。画像がないページは他の言語の画像で補います。',
+              )}
+            </p>
+          ) : (
+            <label className="check">
+              <input type="checkbox" checked={translations} onChange={(e) => include(e.target.checked)} />
+              {t(
+                'Include translation notes as text layers|将翻译笔记转为文字图层|翻訳ノートをテキストとして追加',
+              )}
+            </label>
+          )}
           <button className="primary" onClick={() => convert(dialog.file)}>
             {openLabel}
           </button>

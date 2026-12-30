@@ -52,14 +52,16 @@ For this example, include a 1600 × 900 PNG at `images/0001.png`. A full-page vi
 | `curve` | Optional number from −100 to 100. For a move on one page, this offsets the quadratic control point from the midpoint perpendicular to the direction of travel, in percent of travel distance. Zero gives a straight line. |
 | `transition`, `easing` | Choose `move`, `fade` or `cut` and `smooth`, `linear`, `in` or `out`. |
 | Caption `x`, `y`, `size` | Center and font size in original image pixels. A line break starts a new column for vertical text. |
-| Shot `reading` | Optional language tag for a reading of a page, one of `ja`, `zh`, `en`. Playback still follows array order. Multiple readings can reference one page image. |
-| Caption `box` | Optional rectangle such as `{"width":120,"height":240}` centered at `x`, `y`. Both dimensions are in original image pixels, from 0.01 to 65536. Text scales down to fit. A solid background covers the rectangle before the entrance animation. |
+| Page `group`, `edition` | Optional. Use a shared `group` string for images of the same logical page. Each image has its own page ID. The edition is `ja`, `zh` or `en`. |
+| Shot `reading`, `panelId` | Optional. The reading is `ja`, `zh` or `en`. Give corresponding shots the same `panelId` across languages. Both `group` and `panelId` are nonblank strings of up to 128 characters. Older projects match shots by ordinal within the same page and reading. |
+| Caption `reveal` | Optional boolean, default `false`. Only shot layers can use `true`. Manual playback waits for a click to show the translation and its background. Auto and video count the delay after the move. |
+| Caption `box` | Optional rectangle such as `{"width":120,"height":240}` centered at `x`, `y`. Both dimensions are in source pixels from 0.01 to 65536. Text scales down to fit. |
 | `fixed` | Optional boolean. By default, text follows the artwork. For a shot layer, `true` uses the final frame to project the text throughout the move, keeping its screen position and size stable. Ignored when `shotId` is `null`. |
 | `shotId` | A shot on the same page, or `null` for a layer covering the page's consecutive shots. |
-| `effect`, `delay`, `duration` | Choose `none`, `fade`, `rise` or `type`. Timing in seconds starts with the incoming shot transition, or the start of the page sequence for page layers. |
+| `effect`, `delay`, `duration` | Choose `none`, `fade`, `rise` or `type`. Times are in seconds. Ordinary shot layers start their clock at transition start. Page layers start on page entry. |
 | `font`, `color`, `background` | Use `serif` or `sans` and six-digit hexadecimal colors. Background also accepts `transparent`. Fonts come from the viewing device. |
 
-A boxed, unpinned caption tied to a shot with a `reading` tag covers its rectangle in all shots on the same page with the same tag. The background is visible before the assigned shot, the animation follows that shot’s clock and the finished text stays visible afterward. This also holds when seeking. Without a language tag, a shot caption is limited to its shot. A page layer with `shotId: null` is shared by all languages.
+A boxed, unpinned shot caption with `reveal` off and a `reading` tag uses a persistent mask. Within that page and reading, its background appears before the assigned shot, its animation runs during that shot and the finished text stays visible afterward. A page layer with `shotId: null` appears on all readings that use that exact `pageId`. A shared `group` alone does not copy the layer to another image.
 
 ## Limits and recovery
 

@@ -5,6 +5,8 @@ import {
   CloudCheck,
   CloudOff,
   Download,
+  Eye,
+  EyeOff,
   FilePenLine,
   FilePlus2,
   FolderOpen,
@@ -79,11 +81,16 @@ export default function Editor({
     adding(false)
     const next = addReading(p, language)
     commit(next)
-    pick(next.shots[p.shots.length])
+    pick(
+      next.shots.find(
+        (s) => s.reading === language && s.panelId && s.panelId === next.shots[index]?.panelId,
+      ) ?? next.shots[p.shots.length],
+    )
   }
   const [caption, setCaption] = useState<string>()
   const [zoom, setZoom] = useState(1)
   const [path, setPath] = useState(true)
+  const [showTranslations, setShowTranslations] = useState(true)
   const [fitKey, refit] = useState(0)
   const [tool, setTool] = useState<StageTool>('select')
   const [drawer, show] = useState<'pages' | 'props' | null>(null)
@@ -96,6 +103,7 @@ export default function Editor({
     (a) => a.id === caption && a.pageId === page?.id && (!a.shotId || a.shotId === shot?.id),
   )
   const index = shot ? p.shots.indexOf(shot) : -1
+  const hasTranslations = p.captions.some((a) => a.pageId === page?.id && (a.box || a.reveal))
   function fit() {
     setZoom(1)
     refit((k) => k + 1)
@@ -103,7 +111,7 @@ export default function Editor({
   useEffect(() => {
     fit()
     setTool('select')
-  }, [page?.id])
+  }, [page?.group ?? page?.id])
   function commit(next: Project, key = '') {
     try {
       ws.change(next, key)
@@ -124,6 +132,7 @@ export default function Editor({
     )
   }
   function patchCaption(id: string, patch: Partial<Caption>) {
+    setShowTranslations(true)
     commit(
       { ...p, captions: p.captions.map((a) => (a.id === id ? { ...a, ...patch } : a)) },
       patch.text !== undefined || patch.color || patch.background ? id + Object.keys(patch)[0] : '',
@@ -145,6 +154,7 @@ export default function Editor({
     insert({ ...makeShot(page, p.ratio, { x, y, width }), reading: shot?.reading })
   }
   function editCaption(id: string) {
+    setShowTranslations(true)
     setCaption(id)
     show('props')
     requestAnimationFrame(() => {
@@ -152,6 +162,35 @@ export default function Editor({
       el?.focus()
       el?.select()
     })
+  }
+  function addTranslation(x: number, y: number, width: number, height: number) {
+    if (!page || !shot) return
+    const translation: Caption = {
+      ...makeCaption(
+        page,
+        shot.id,
+        t('Translation|输入译文|訳文を入力'),
+        x,
+        y,
+        Math.min(shot.width, page.width),
+      ),
+      box: { width, height },
+      // Keep the original legible before the translation appears in automatic playback.
+      reveal: true,
+      delay: 1.4,
+      duration: 0.35,
+      effect: 'fade',
+      vertical: true,
+      font: 'sans',
+      color: '#000000',
+      background: '#ffffff',
+    }
+    commit({
+      ...p,
+      shots: p.shots.map((s) => (s === shot && s.hold < 3.5 ? { ...s, hold: 3.5 } : s)),
+      captions: [...p.captions, translation],
+    })
+    editCaption(translation.id)
   }
   function addCaption(x?: number, y?: number) {
     if (!page) return
@@ -197,16 +236,23 @@ export default function Editor({
     }
   }
   function removePage(pg: Page) {
+    const ids = new Set(
+      p.pages.filter((item) => item === pg || (pg.group && item.group === pg.group)).map((item) => item.id),
+    )
     confirm(
-      t(
-        'Delete this page and its shots and text?|删除本页及其中的镜头和文字？|このページとカット、テキストを削除しますか？',
-      ),
+      ids.size > 1
+        ? t(
+            'Delete this page, including all editions, shots and text?|删除本页的所有语言版本、镜头和文字？|このページの全言語の画像、カット、テキストを削除しますか？',
+          )
+        : t(
+            'Delete this page and its shots and text?|删除本页及其中的镜头和文字？|このページとカット、テキストを削除しますか？',
+          ),
       () => {
         commit({
           ...p,
-          pages: p.pages.filter((v) => v !== pg),
-          shots: p.shots.filter((s) => s.pageId !== pg.id),
-          captions: p.captions.filter((a) => a.pageId !== pg.id),
+          pages: p.pages.filter((v) => !ids.has(v.id)),
+          shots: p.shots.filter((s) => !ids.has(s.pageId)),
+          captions: p.captions.filter((a) => !ids.has(a.pageId)),
         })
         if (pg === page) select()
       },
@@ -243,6 +289,7 @@ export default function Editor({
       else if (k === 'arrowright' && index < p.shots.length - 1) pick(p.shots[index + 1])
       else if (k === 'arrowleft' && index > 0) pick(p.shots[index - 1])
       else if (k === 'p' && shot) play(true, index)
+      else if (k === 'b' && shot) setTool('translate')
       else if (k === '0') fit()
       else if (['v', 'h', 'f', 't'].includes(k))
         setTool(({ v: 'select', h: 'hand', f: 'shot', t: 'text' } as Record<string, StageTool>)[k])
@@ -257,6 +304,7 @@ export default function Editor({
     ['hand', <Hand />, t('Pan (H)|平移 (H)|手のひら (H)')],
     ['shot', <Frame />, t('Draw a shot (F)|框选镜头 (F)|カットを描く (F)')],
     ['text', <Type />, t('Place text (T)|添加文字 (T)|文字を配置 (T)')],
+    ['translate', <Languages />, t('Translate (B)|框选翻译 (B)|翻訳枠 (B)')],
   ] as const
   const exp = t('Export|导出|書き出し')
   const undo = t('Undo|撤销|元に戻す'),
@@ -287,7 +335,8 @@ export default function Editor({
           className="projectMenu"
           label={t('Project menu|工程菜单|プロジェクトメニュー')}
           status={
-            !ws.error && !ws.sample && (
+            !ws.error &&
+            !ws.sample && (
               <span className="saved" role="status">
                 <CloudCheck />
                 {ws.saved ? t('Saved locally|已保存到本机|保存済み') : t('Saving…|保存中…|保存中…')}
@@ -385,6 +434,7 @@ export default function Editor({
         <Pages
           p={p}
           current={page}
+          reading={shot?.reading}
           pick={(pg) =>
             pick(
               p.shots.find((s) => s.pageId === pg.id && s.reading === shot?.reading) ??
@@ -431,6 +481,7 @@ export default function Editor({
             <IconButton
               key={id}
               label={label}
+              disabled={id === 'translate' && !shot}
               aria-pressed={id === tool}
               className={tool === id ? 'active' : ''}
               onClick={() => setTool(tool === id ? 'select' : id)}
@@ -438,9 +489,23 @@ export default function Editor({
               {icon}
               {id === 'shot' && <span>{t('Frame|镜头|カット')}</span>}
               {id === 'text' && <span>{t('Text|文字|文字')}</span>}
+              {id === 'translate' && <span>{t('Translate|框选翻译|翻訳枠')}</span>}
             </IconButton>
           ))}
           <span className="grow" />
+          {hasTranslations && (
+            <IconButton
+              className="compareText"
+              label={
+                showTranslations
+                  ? t('Hide translations|隐藏译文|訳文を隠す')
+                  : t('Show translations|显示译文|訳文を表示')
+              }
+              onClick={() => setShowTranslations(!showTranslations)}
+            >
+              {showTranslations ? <Eye /> : <EyeOff />}
+            </IconButton>
+          )}
           <IconButton
             className="path"
             label={t('Show path|显示路径|経路を表示')}
@@ -501,6 +566,8 @@ export default function Editor({
               onPatchCaption={patchCaption}
               onAddShot={addShot}
               onAddCaption={addCaption}
+              onAddTranslation={addTranslation}
+              hideTranslations={!showTranslations}
               onEditCaption={editCaption}
               showPath={path}
               zoom={zoom}
@@ -544,7 +611,10 @@ export default function Editor({
             addShot={() => addShot()}
             duplicate={duplicate}
             remove={remove}
-            pick={(item) => setCaption(item?.id)}
+            pick={(item) => {
+              setShowTranslations(true)
+              setCaption(item?.id)
+            }}
             reorder={(to) => move(index, to)}
           />
         ) : (

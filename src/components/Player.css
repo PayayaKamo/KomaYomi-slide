@@ -1,12 +1,14 @@
 .ky-player {
   --ky-accent: #6355e8;
   --ky-side: clamp(16px, 3.3vw, 60px);
-  --ky-gutter: clamp(16px, 3.6vh, 40px);
+  --ky-gutter: clamp(8px, 1.5vh, 16px);
   position: fixed;
   inset: 0;
   z-index: 10000;
   isolation: isolate;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   place-items: center;
   overflow: hidden;
   overscroll-behavior: none;
@@ -27,34 +29,41 @@
 .ky-player *::after {
   box-sizing: border-box;
 }
+/* Each toolbar has its own row. The entire frame stays visible even when
+   controls are open on a short phone screen or over a paused slide. */
+.ky-player__canvas,
+.ky-player__message {
+  grid-area: 2 / 1;
+}
 .ky-player__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  place-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
   max-width: none;
   max-height: none;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   object-fit: contain;
   touch-action: none;
   cursor: pointer;
 }
 .ky-player__hud {
-  position: absolute;
-  left: 0;
-  right: 0;
+  grid-column: 1;
+  justify-self: stretch;
+  min-width: 0;
   padding-inline: max(var(--ky-side), env(safe-area-inset-left))
     max(var(--ky-side), env(safe-area-inset-right));
-  transition: opacity 0.18s ease;
-  pointer-events: none;
+  background: #101015;
 }
 .ky-player__top {
-  top: 0;
+  grid-row: 1;
+  align-self: start;
   display: flex;
   align-items: center;
   gap: 12px;
   padding-top: calc(var(--ky-gutter) + env(safe-area-inset-top));
-  padding-bottom: clamp(44px, 8vh, 100px);
-  background: linear-gradient(#000b, #0007 44%, transparent);
+  padding-bottom: var(--ky-gutter);
 }
 .ky-player__title {
   display: grid;
@@ -134,13 +143,13 @@
   outline-offset: 3px;
 }
 .ky-player__bottom {
-  bottom: 0;
-  padding-top: clamp(60px, 11vh, 140px);
+  grid-row: 3;
+  align-self: end;
+  padding-top: var(--ky-gutter);
   padding-bottom: calc(var(--ky-gutter) + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, #0009 54%, #000d);
 }
 .ky-player__hint {
-  margin-bottom: 18px;
+  margin-bottom: 6px;
   text-align: center;
   font-size: 12px;
   font-weight: 500;
@@ -206,6 +215,12 @@
   width: 2px;
   background: #151515b3;
 }
+.ky-player__track i.is-reading {
+  top: -3px;
+  bottom: -3px;
+  border-radius: 2px;
+  background: #e1ddff;
+}
 .ky-player__track > div::after {
   content: '';
   position: absolute;
@@ -256,16 +271,20 @@
   background: #202025;
 }
 .ky-player[data-idle='true'] .ky-player__canvas {
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   cursor: none;
 }
 .ky-player[data-idle='true'] .ky-player__hud {
+  position: absolute;
+  grid-row: 1 / -1;
+  inset-inline: 0;
   opacity: 0;
+  pointer-events: none;
 }
 .ky-player[data-idle='true'] .ky-player__hud * {
   pointer-events: none;
 }
-.ky-player__message,
-.ky-player__notice {
+.ky-player__message {
   position: relative;
   display: flex;
   align-items: center;
@@ -286,9 +305,9 @@
   padding: 0 16px;
 }
 .ky-player__notice {
-  background: #111e;
-  padding: 10px 15px;
-  border-radius: 8px;
+  text-align: center;
+  margin-bottom: 6px;
+  font-size: 12px;
 }
 .ky-player__loader {
   animation: ky-player-spin 1.2s infinite linear;
@@ -299,7 +318,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 441px), (max-width: 560px) {
   .ky-player__row {
     flex-wrap: wrap;
     justify-content: space-between;
@@ -352,20 +371,14 @@
 }
 @media (max-height: 440px) {
   .ky-player {
-    --ky-gutter: 9px;
-  }
-  .ky-player__top {
-    padding-bottom: 22px;
-  }
-  .ky-player__bottom {
-    padding-top: 28px;
+    --ky-gutter: 5px;
+    --ky-side: 10px;
   }
   .ky-player__hint {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ky-player__hud,
   .ky-player button {
     transition: none;
   }

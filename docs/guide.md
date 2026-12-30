@@ -13,9 +13,9 @@ On first use the editor opens **gochiusa-14**, chapter 172. Use **Load sample** 
 Choose **Reading order** before selecting the chapter. Use all three languages for this exercise.
 
 1. In **gochiusa-14**, select the second shot of page 1. Follow the pointing hand and the lit buildings. The lettering in **JA** is part of the Japanese page.
-2. In the editor choose **ZH**, then **EN**. The camera stays on the matching panel so you can compare the vertical Chinese with the horizontal English. Double-click a translated line to edit it.
-3. Press **P** to preview from that shot. Watch the translation appear as the camera moves. Press **Esc** to return to the editor.
-4. Select the first Japanese shot and press **Play** below the canvas. The full sequence returns to the opening panel for each translation. See [reading together](playback.md#read-a-chapter-together) to share a shorter bilingual version.
+2. Choose **ZH**, then **EN** in the editor. Each opens the matching panel on the supplied page for that edition. Printed dialogue is part of the image.
+3. Press **P** to preview. Pause with **K** halfway through a move. Switch to **JA** in the player to compare the same moment. Press **Esc** to return to the editor.
+4. Select the first Japanese shot and press **Play** below the canvas. Each completed reading leads to the first panel of the next language. See [reading together](playback.md#read-a-chapter-together) to share a shorter bilingual version.
 
 ## Import your pages
 
@@ -40,15 +40,17 @@ On a narrow screen, use **Show pages** to pick a page and **Properties** to adju
 
 ## Add a vertical translation
 
-Select the shot, choose **Text** and tap the speech bubble. Enter your translation. In **Vertical** mode, press Enter to start another column to the left. Try typing `あの夏、` on the first line and `海へ。` on the second.
+Select the shot, choose **Translate** (**B**) and drag a box around the printed dialogue. Release and type your translation. In **Vertical** mode, press Enter to start a new column to the left. Try `あの夏、` on the first line and `海へ。` on the second.
+
+**Reveal on click** is on for a new translation box. Choose **Present** to show the original page. Click once to reveal all such translations for the current shot and again to advance. Press **R** to hide or show them without advancing.
 
 Drag the layer to position it. Double-click or double-tap it to edit. Set a solid **Fill** to cover lettering inside a plain bubble, or use **Transparent background** to keep the artwork visible. The original image stays intact.
 
-Set **Show on** to the current shot for a single line of dialogue. Choose **Entire page** for text that should stay on the artwork through several shots. Pick **Typewriter** and set a short **Delay** to start revealing words before the camera stops. See [timing a translation](playback.md#time-a-translation).
+To animate text during a move, use **Text** (**T**) and tap the page. Set **Show on** to one shot or **Entire page**. Choose **Typewriter** and a short **Delay** so the words start appearing before the camera stops. See [timing a translation](playback.md#time-a-translation).
 
 ## Add a reading pass
 
-To present the Japanese chapter first and the translation second, finish the camera sequence before adding a language.
+If your [reader project](reader.md) includes several image editions, import them together. If you have only Japanese pages, finish the camera sequence first, then follow these steps to present your translation from the beginning.
 
 1. Open the project menu beside the title. Choose **Add reading pass** and select Chinese or English. The current shots become the Japanese pass. The editor appends a copy of the camera sequence without copying shot captions. Both passes use the same images.
 2. Select a shot in the new pass. Press **T** and click inside a speech bubble. Enter the translation yourself. Keep **Show on** set to that shot. **Entire page** would make the text visible in the Japanese pass too.
@@ -80,7 +82,7 @@ On macOS, use **Command** in place of **Ctrl**. Finish editing a field before us
 | Key | Action |
 | --- | --- |
 | `V` / `H` | Select / pan |
-| `F` / `T` | Draw a camera frame / place text |
+| `F` / `T` / `B` | Draw a camera frame / place text / draw a translation box |
 | `0` | Fit the page in the editor |
 | `←` / `→` | Select the previous / next shot |
 | `P` | Preview from the selected shot |

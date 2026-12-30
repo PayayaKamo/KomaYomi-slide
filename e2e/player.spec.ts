@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('switching languages keeps the current panel in the editor and restarts the reading in the player', async ({
+test('switching languages keeps the current panel in the editor and holds the same position in the player', async ({
   page,
 }) => {
   await page.goto('./?lang=en')
@@ -8,22 +8,23 @@ test('switching languages keeps the current panel in the editor and restarts the
   const editorSwitch = page.locator('.boardTitle .readingSwitch')
   const clips = page.getByTestId('clip')
   const readings = [
-    { language: 'ZH', offset: 61, text: /童话/ },
-    { language: 'EN', offset: 122, text: /fairy tale/i },
-    { language: 'JA', offset: 0, text: null },
+    { language: 'ZH', offset: 61, image: '1-zh.webp' },
+    { language: 'EN', offset: 122, image: '1-en.webp' },
+    { language: 'JA', offset: 0, image: '1.webp' },
   ]
   await expect(page.locator('.pageItem')).toHaveCount(8)
   await clips.nth(1).click()
   await expect(stage.locator('.ky-caption__hit')).toHaveCount(0)
-  for (const { language, offset, text } of readings) {
+  for (const { language, offset, image } of readings) {
     const button = editorSwitch.getByRole('button', { name: language, exact: true })
     await button.click()
     await expect(button).toHaveAttribute('aria-pressed', 'true')
     await expect(clips.nth(offset + 1)).toHaveAttribute('aria-pressed', 'true')
     await expect(clips.nth(offset + 1)).toHaveAttribute('title', language + ' · 01.2')
     await expect(stage.locator('.ky-frame')).toHaveCount(5)
-    if (text) await expect(stage.getByRole('button', { name: text })).toBeVisible()
-    else await expect(stage.locator('.ky-caption__hit')).toHaveCount(0)
+    await expect(stage.locator('.ky-caption__hit')).toHaveCount(0)
+    await expect(stage.getByRole('img')).toHaveAttribute('src', './demo/' + image)
+    await expect(clips.nth(offset + 1)).toBeInViewport()
   }
 
   await page.getByTestId('present').click()
@@ -32,15 +33,24 @@ test('switching languages keeps the current panel in the editor and restarts the
   await expect(player).toHaveAttribute('data-shot', '1')
   await page.keyboard.press('ArrowRight')
   await expect(player).toHaveAttribute('data-shot', '2')
+  await page.keyboard.press('k')
+  await expect(player).toHaveAttribute('data-running', 'false')
+  const progress = player.getByRole('slider')
+  const time = Number(await progress.inputValue())
+  const total = Number(await progress.getAttribute('max'))
   for (const { language, offset } of readings) {
     const button = player.getByRole('button', { name: language, exact: true })
     await button.click()
     await expect(button).toHaveAttribute('aria-pressed', 'true')
-    await expect(player).toHaveAttribute('data-shot', String(offset + 1))
-    await expect(player.locator('canvas')).toHaveAttribute('aria-label', language + ' · 01.1')
-    await page.keyboard.press('ArrowRight')
     await expect(player).toHaveAttribute('data-shot', String(offset + 2))
+    await expect(player.locator('canvas')).toHaveAttribute('aria-label', language + ' · 01.2')
+    await expect(player).toHaveAttribute('data-running', 'false')
+    expect(Number(await progress.inputValue())).toBeCloseTo(time + ((offset / 61) * total) / 3, 3)
   }
+  await player.getByRole('button', { name: 'ZH', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(clips.nth(62)).toHaveAttribute('aria-pressed', 'true')
+  await expect(clips.nth(62)).toBeInViewport()
 })
 
 test('automatic preview can pause, scrub, seek to the end and return to editing', async ({ page }) => {

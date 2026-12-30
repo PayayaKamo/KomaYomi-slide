@@ -70,7 +70,8 @@ export default function Inspector({
   const a = (patch: Partial<Caption>) => c && patchCaption(c.id, patch)
   const cut = shot?.transition === 'cut' || !index
   const cross = index > 0 && p.shots[index - 1].pageId !== page.id
-  const span = shot ? moveDuration(p, index) + shot.hold : 0
+  const entranceTime = shot && !c?.reveal ? moveDuration(p, index) : 0
+  const span = shot ? entranceTime + shot.hold : 0
   const title = c
     ? t('Text layer|文字图层|テキストレイヤー')
     : shot
@@ -125,6 +126,23 @@ export default function Inspector({
                 </button>
               ))}
             </div>
+            {c.shotId && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!c.reveal}
+                  onChange={(e) => a({ reveal: e.target.checked })}
+                />
+                {t('Reveal on click|单击显示译文|クリックで訳文を表示')}
+              </label>
+            )}
+            {c.reveal && (
+              <small>
+                {t(
+                  'In manual mode, click to reveal the translation, then click again to advance. In autoplay and video, the delay starts after the camera stops.|手动演示时，单击显示译文，再次单击进入下一镜。自动播放和视频的延迟从运镜结束后计算。|手動再生ではクリックで訳文を表示し、もう一度クリックすると次のカットに進みます。自動再生と動画ではカメラ停止後に遅延が始まります。',
+                )}
+              </small>
+            )}
             <div className="pair">
               <Select
                 aria-label={t('Font|字体|フォント')}
@@ -216,7 +234,7 @@ export default function Inspector({
               {t('Show on|显示范围|表示範囲')}
               <Select
                 value={c.shotId ?? ''}
-                onChange={(e) => a({ shotId: e.target.value || null, fixed: false })}
+                onChange={(e) => a({ shotId: e.target.value || null, fixed: false, reveal: false })}
               >
                 <option value="">{t('Entire page|整页|ページ全体')}</option>
                 {shot && <option value={shot.id}>{t('Shot |镜头 |カット ') + num(index + 1)}</option>}
@@ -281,7 +299,7 @@ export default function Inspector({
                   s({
                     hold: Math.min(
                       3600,
-                      c.delay + (c.effect === 'none' ? 0 : c.duration) - moveDuration(p, index) + 0.5,
+                      c.delay + (c.effect === 'none' ? 0 : c.duration) - entranceTime + 0.5,
                     ),
                   })
                 }

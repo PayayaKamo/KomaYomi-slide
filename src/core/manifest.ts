@@ -31,6 +31,11 @@ function str(value: unknown, length = 512) {
   return value
 }
 
+function reference(value: unknown) {
+  const id = str(value, 128)
+  valid(id.trim())
+  return id
+}
 function number(value: unknown, min = -1_000_000, max = 1_000_000) {
   valid(typeof value === 'number' && value >= min && value <= max)
   return value
@@ -68,7 +73,15 @@ export function parseManifest(input: unknown): Project {
     const width = number(p.width)
     const height = number(p.height)
     checkSize(width, height)
-    return { id, name: str(p.name), width, height, src: str(p.src, 80_000_000) }
+    return {
+      id,
+      name: str(p.name),
+      width,
+      height,
+      src: str(p.src, 80_000_000),
+      ...(p.group === undefined ? {} : { group: reference(p.group) }),
+      ...(p.edition === undefined ? {} : { edition: choice(p.edition, 'ja', 'zh', 'en') }),
+    }
   })
   const pageIds = new Set(pages.map((page) => page.id))
   const position = (item: Record<string, unknown>) => {
@@ -79,6 +92,7 @@ export function parseManifest(input: unknown): Project {
   const shots = list(project.shots, 5000, (s, id): Shot => ({
     id,
     name: str(s.name),
+    ...(s.panelId === undefined ? {} : { panelId: reference(s.panelId) }),
     ...(s.reading === undefined ? {} : { reading: choice(s.reading, 'ja', 'zh', 'en') }),
     ...position(s),
     width: number(s.width, 0.01),
@@ -97,12 +111,14 @@ export function parseManifest(input: unknown): Project {
     }
     const box = c.box === undefined ? undefined : record(c.box)
     valid(typeof c.vertical === 'boolean' && typeof c.bold === 'boolean')
+    valid(c.reveal === undefined || (typeof c.reveal === 'boolean' && (!c.reveal || !!shotId)))
     valid(c.fixed === undefined || typeof c.fixed === 'boolean')
     return {
       id,
       ...pos,
       shotId,
       text: str(c.text, 32768),
+      ...(c.reveal === undefined ? {} : { reveal: c.reveal }),
       ...(c.fixed === undefined ? {} : { fixed: c.fixed }),
       vertical: c.vertical,
       ...(box

@@ -35,12 +35,14 @@ try {
     const download = page.waitForEvent('download')
     await row.locator('.sampleDownload').click()
     const asset = await download
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
     const file = 'examples/' + asset.suggestedFilename()
     await asset.saveAs(file)
     // Re-open each portable archive and play every language on the imported assets.
     await page.getByTestId('project-file').setInputFiles(file)
     const player = page.getByTestId('player')
     await player.locator('input[type=range]').waitFor()
+    await page.keyboard.press('k')
     for (const language of ['ZH', 'EN', 'JA']) {
       const button = player.getByRole('button', { name: language, exact: true })
       await button.click()

@@ -1,16 +1,29 @@
 import type { Project } from '../core/types'
 import { moveDuration, shotIndexAt } from '../core/render'
 
-export type Playhead = { index: number; time: number; running: boolean }
-export type Plan = { project: Project; auto: boolean; starts: number[]; stillAt: number[]; total: number }
+export type Playhead = { index: number; time: number; running: boolean; revealed?: boolean }
+export type Plan = {
+  project: Project
+  auto: boolean
+  starts: number[]
+  stillAt: number[]
+  total: number
+  reveals: Set<string>
+}
 
 // Manual presentation can wait for a long text animation without changing the
 // timing of the user's video. A page-wide layer starts once on entering a page.
 export function planFor(p: Project, auto: boolean): Plan {
+  const reveals = new Set<string>()
+  const afterMove = new Map<string, number>()
   const byShot = new Map<string, number>(),
     byPage = new Map<string, number>()
   for (const c of p.captions) {
-    const map = c.shotId === null ? byPage : byShot
+    if (c.reveal && c.shotId) {
+      reveals.add(c.shotId)
+      if (!auto) continue
+    }
+    const map = c.shotId === null ? byPage : c.reveal ? afterMove : byShot
     const key = c.shotId ?? c.pageId
     const until = c.delay + (c.effect === 'none' ? 0 : c.duration)
     map.set(key, Math.max(until, map.get(key) ?? 0))
@@ -26,6 +39,7 @@ export function planFor(p: Project, auto: boolean): Plan {
     const lastChange = Math.max(
       move,
       byShot.get(shot.id) ?? 0,
+      move + (afterMove.get(shot.id) ?? 0),
       (byPage.get(shot.pageId) ?? 0) - (start - pageStart),
     )
     starts.push(start)
@@ -35,7 +49,7 @@ export function planFor(p: Project, auto: boolean): Plan {
     micros += Math.round(1e6 * (move + Math.max(0, hold)))
     return hold === shot.hold ? shot : { ...shot, hold }
   })
-  return { project: auto ? p : { ...p, shots }, auto, starts, stillAt, total: micros / 1e6 }
+  return { project: auto ? p : { ...p, shots }, auto, starts, stillAt, total: micros / 1e6, reveals }
 }
 
 export function endOf(plan: Plan, index: number) {
@@ -45,6 +59,32 @@ export function endOf(plan: Plan, index: number) {
 export function goTo(plan: Plan, target: number): Playhead {
   const index = Math.max(0, Math.min(plan.starts.length - 1, target))
   return { index, time: plan.starts[index] ?? 0, running: true }
+}
+
+// Match movement and hold separately. Moving to a language is not a seek to
+// its opening frame, and a manual presenter can stay on the settled panel.
+export function switchReading(plan: Plan, head: Playhead, target: number): Playhead {
+  if (target === head.index || plan.starts[target] === undefined) return head
+  const start = plan.starts[head.index]
+  const end = endOf(plan, head.index)
+  const next = plan.starts[target]
+  const stop = endOf(plan, target)
+  if (!plan.auto && head.time >= end) return { index: target, time: stop, running: false }
+  const fromMove = moveDuration(plan.project, head.index)
+  const toMove = moveDuration(plan.project, target)
+  const elapsed = Math.max(0, head.time - start)
+  const hold = Math.max(0, end - start - fromMove)
+  const offset =
+    elapsed < fromMove
+      ? (toMove * elapsed) / fromMove
+      : toMove + (stop - next - toMove) * (hold > 0 ? Math.min(1, (elapsed - fromMove) / hold) : 1)
+  // An automatic seek to the exact end would select the following panel.
+  const limit = plan.auto && target + 1 < plan.starts.length ? Math.max(next, stop - 1e-6) : stop
+  return {
+    index: target,
+    time: Math.min(limit, Math.round((next + offset) * 1e6) / 1e6),
+    running: head.running,
+  }
 }
 
 export function seek(plan: Plan, seconds: number, running: boolean): Playhead {
@@ -59,11 +99,21 @@ export function tick(plan: Plan, head: Playhead, elapsed: number): Playhead {
   // Keep the current index and explicitly render its settled frame until advanced.
   const end = endOf(plan, head.index)
   const time = Math.min(end, head.time + elapsed)
-  return { time, index: head.index, running: time < end }
+  return { ...head, time, running: time < end }
+}
+
+export function awaitingClick(plan: Plan, head: Playhead) {
+  return !plan.auto && !head.revealed && plan.reveals.has(plan.project.shots[head.index]?.id)
+}
+
+export function advanceShot(plan: Plan, head: Playhead) {
+  if (awaitingClick(plan, head)) return { ...head, revealed: true }
+  return head.index + 1 < plan.starts.length ? goTo(plan, head.index + 1) : head
 }
 
 export function togglePlay(plan: Plan, head: Playhead): Playhead {
   if (head.running) return { ...head, running: false }
+  if (awaitingClick(plan, head) && head.time >= endOf(plan, head.index)) return advanceShot(plan, head)
   if (head.time >= plan.total) return goTo(plan, 0)
   if (head.time >= endOf(plan, head.index)) return goTo(plan, head.index + 1)
   return { ...head, running: true }

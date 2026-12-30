@@ -3,7 +3,7 @@ import { SlideFileError } from './fileErrors'
 import { imagePage, originalImage, revokePages } from './files'
 import { pageLimit, parseManifest } from './manifest'
 import { appendReaderShots, arr, clamp, obj, str, translationTypes, type Fields } from './readerLayout'
-import { aspect, type Project } from './types'
+import { aspect, uid, type Page, type Project, type Reading } from './types'
 
 type Entries = Map<string, ArchiveEntry>
 type Inspection = { kind: 'slide' } | { kind: 'reader'; languages: string[] }
@@ -153,10 +153,59 @@ export async function inspectProject(file: Blob): Promise<Inspection> {
   return { kind: 'reader', languages }
 }
 
+const readingOrder: Reading[] = ['ja', 'zh', 'en']
+
+function readingOf(language: string): Reading | undefined {
+  const code = language.toLowerCase().split(/[-_]/, 1)[0]
+  if (code === 'jp' || code === 'ja') return 'ja'
+  if (code === 'zh' || code === 'en') return code
+}
+
+/** Preserve the reader's preferred regional edition and its original metadata key. */
+export function readerLanguages(languages: string[]): string[] {
+  return readingOrder.flatMap((reading) => {
+    const match = languages.find((language) => readingOf(language) === reading)
+    return match ? [match] : []
+  })
+}
+
+interface Selection {
+  info: EditionPage
+  edition?: Reading
+  group?: string
+}
+
+function selectPages(inventory: Awaited<ReturnType<typeof readerIndex>>, language: string): Selection[] {
+  if (language !== '*') {
+    return inventory.pages.filter((info) => info.language === language).map((info) => ({ info }))
+  }
+  const preferred = readerLanguages(inventory.languages)
+  const groups = new Map<string, Map<Reading, EditionPage>>()
+  for (const info of inventory.pages) {
+    const reading = readingOf(info.language)
+    if (!reading) continue
+    let group = groups.get(info.key)
+    if (!group) groups.set(info.key, (group = new Map()))
+    if (!group.has(reading) || preferred.includes(info.language)) group.set(reading, info)
+  }
+  if (groups.size * preferred.length > pageLimit) throw new SlideFileError('pages')
+  // Missing scans must not shift the rest of the timeline. Prefer the Japanese
+  // page, then another available edition of the *same* volume, chapter and page.
+  const pages = [...groups.values()]
+  return preferred.flatMap((language) => {
+    const edition = readingOf(language)!
+    return pages.map((versions, i) => ({
+      info: versions.get(edition) ?? versions.get('ja') ?? versions.get('zh') ?? versions.get('en')!,
+      edition,
+      group: String(i + 1).padStart(2, '0'),
+    }))
+  })
+}
+
 export async function importReader(file: Blob, language: string, includeNotes: boolean): Promise<Project> {
   const entries = await openArchive(file)
   const inventory = await readerIndex(entries)
-  const pages = inventory.pages.filter((page) => page.language === language)
+  const pages = selectPages(inventory, language)
   if (!pages.length) throw new SlideFileError('readerLanguage')
   if (pages.length > pageLimit) throw new SlideFileError('pages')
   const docs = new Map<string, string>()
@@ -170,8 +219,9 @@ export async function importReader(file: Blob, language: string, includeNotes: b
   const name = inventory.name.trim() || str((file as File).name).replace(/\.mnproj$/i, '') || 'KomaYomi'
   const project: Project = { version: 1, name, ratio: '16:9', pages: [], shots: [], captions: [] }
   let total = 0
+  const decoded = new Map<string, Page>()
   try {
-    for (const info of pages) {
+    for (const { info, group, edition } of pages) {
       // Repeated inventory entries can point to one deduplicated asset.
       // Count every displayed page towards the resulting Slide project budget.
       const entry = entries.get(info.asset)
@@ -188,9 +238,25 @@ export async function importReader(file: Blob, language: string, includeNotes: b
           (doc.pageIndex === undefined || doc.pageIndex === info.index),
         info.key,
       )
-      const page = await imagePage(new Blob([await entry.read()]), info.name)
+      const prior = decoded.get(info.asset)
+      const page = prior
+        ? { ...prior, id: uid(), name: info.name }
+        : await imagePage(new Blob([await entry.read()]), info.name)
+      if (edition) {
+        decoded.set(info.asset, page)
+        page.edition = edition
+        page.group = group
+      }
       project.pages.push(page)
-      appendReaderShots(project, page, doc, language, info.direction, inventory.types, includeNotes)
+      appendReaderShots(
+        project,
+        page,
+        doc,
+        info.language,
+        info.direction,
+        inventory.types,
+        !edition && includeNotes,
+      )
     }
     return parseManifest(project)
   } catch (error) {
@@ -217,6 +283,14 @@ export async function exportReader(input: Project, language: string): Promise<Bl
     Object.prototype.hasOwnProperty.call(Object.prototype, language)
   )
     throw new SlideFileError('readerLanguage')
+  const edition = readingOf(language)
+  if (project.pages.some((p) => p.edition)) {
+    if (!edition || !project.pages.some((p) => p.edition === edition))
+      throw new SlideFileError('readerLanguage')
+    project.pages = project.pages.filter((p) => !p.edition || p.edition === edition)
+    const ids = new Set(project.pages.map((p) => p.id))
+    project.captions = project.captions.filter((c) => ids.has(c.pageId))
+  }
   const writer = new ProjectWriter()
   const now = new Date().toISOString()
   const volume = 'Slide ' + (fileStem(project.name) || '01')

@@ -8,32 +8,35 @@ Choose **Auto** to check the timing of a video. Choose **Manual** to read aloud,
 
 Each shot starts with its incoming **Transition**. Once the camera reaches the frame, **Hold** sets how long it stays there. The first shot and a **Cut** appear immediately. **Move** pans and zooms on one page. Between pages, it uses a crossfade.
 
-In **Auto**, the player continues through the shots using the saved times. In **Manual**, it lets the text animation finish, then freezes on the shot’s final frame until you advance. This can extend the time shown in the player. Your saved timing and exported video stay unchanged.
+**Auto** follows the saved times. **Manual** stops on each shot’s final frame and waits for you. It gives ordinary text animations time to finish. A `.kys` opened in the web player starts in Manual if it contains any **Reveal on click** layers. Other projects start in Auto.
 
-To advance early in Manual, tap the middle of the picture. To pause halfway through a move, use **K** or the pause button.
+In Manual, tap the center of the picture, press **Space** or choose the next shot. If the shot has hidden translations, the first action reveals them together. Repeat to advance. Use **R** to compare with the original as often as you like. Press **K** to pause during a move.
 
 ## Read a chapter together
 
-Open [chapter 172 with Chinese](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=zh) or [with English](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=en). Both play the Japanese chapter first. Switch to **Manual** to discuss each panel. When the translation begins, pause on a bubble to compare phrasing. The language buttons in the **player** jump to the beginning of that language. In the **editor** they switch to the matching shot.
+Open chapter 172 [with Chinese](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=zh) or [with English](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=en). Both start in Japanese. Select **JA**, **ZH** or **EN** in the player to compare the same panel. Switching preserves your progress through the move or hold and keeps playback paused if you paused it. When you play through a complete reading, the next language begins at the first panel.
 
 The sample links use `demo=gochiusa-14`, `demo=oomuroke-08` or `demo=yuruyuri-24`. Omit `read` for Japanese → Chinese → English. Append `&read=zh` or `&read=en` for one translation after Japanese. The separate `lang` parameter controls the interface. These links play the bundled chapter. To share your own changes, send the saved `.kys` file.
 
 For a single language, use `&read=ja-only`, `&read=zh-only` or `&read=en-only`. You can also choose **Reading order** above the sample cards.
 
-To take a sample offline, open the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player). Set **Reading order**, then click the **.kys** download icon beside the chapter. The file includes the images, shots and editable text for the chosen sequence.
+To take a sample offline, open the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player). Set **Reading order**, then click the **.kys** download icon beside the chapter. The file includes the page images, editable shots and any separate text layers for that sequence.
 
-In each translated reading, solid rectangles cover the marked Japanese lettering as soon as the page appears. Each translation starts with its assigned shot after any delay. Earlier lines stay visible as the camera moves on. The samples include prepared translations. Importing pages alone does not translate them. Some lettering drawn into the artwork remains in Japanese.
+The samples use the supplied artwork for each edition. Of 30 pages, 28 have all three editions. Pages 13 and 14 of `yuruyuri-24` use the Japanese page in every reading. Page 13 includes one [translation note](artwork.md) per translated reading. Slide does not generate translations.
 
 ## Control the player
 
-Swipe left across the picture for the next shot, or right for the previous one. When the controls disappear, move the pointer or tap near the top or bottom edge to bring them back. Drag the progress bar to seek. If the player was running, it resumes when you release the bar.
+Full screen opens with the controls hidden. Move the pointer to the top or bottom edge to show them. Outside full screen, move the pointer over the picture. You can also tap either edge or press **Tab**. Controls have their own space so they leave the entire frame visible.
+
+Swipe left to advance or right to go back. Drag the progress bar to seek. Releasing it restores the previous playing or paused state.
 
 | Key | Action |
 | --- | --- |
-| Space or Enter | Same as tapping the picture. Pause or resume in Auto, advance in Manual. On the final shot, pause, resume or replay. |
-| K | Pause or resume. Advance from a held frame, or replay at the end. |
+| Space or Enter | Pause or resume in Auto. In Manual, reveal hidden translations or advance. Replay at the end. |
+| R | Show or hide the current shot’s click-to-reveal layers in Manual. |
+| K | Pause or resume. From a held frame, reveal pending translations or advance. Replay at the end. |
 | ← or Page Up | Start the previous shot. |
-| → or Page Down | Start the next shot. |
+| → or Page Down | Reveal pending translations in Manual, otherwise start the next shot. |
 | Home / End | Play from the start / pause on the final frame. |
 | M | Switch Auto and Manual. |
 | F | Toggle full screen where supported. |
@@ -44,7 +47,9 @@ Focused buttons, the progress bar and the speed menu use their usual keyboard co
 
 ## Time a translation
 
-Select the text layer and set **Show on**. For a single shot, **Delay** starts when the transition begins. For **Entire page**, it starts on entry to that page, continues across consecutive shots and restarts when you return from a different page.
+For **Reveal on click** layers, Auto and video export count **Delay** from the end of the camera move. Allow enough hold time for the delay and animation. In Manual a click shows the full translation immediately.
+
+For ordinary text, the delay starts with the incoming transition. For **Entire page**, it starts when the page appears, continues across consecutive shots and resets when you return from another page.
 
 For subtitles, select one shot, enable **Pin to screen** and place the text inside its destination frame. The caption keeps its position and size during pans and zooms. Dragging or resizing the frame in the editor also moves the pinned text with it. Switching aspect ratios preserves its relative center in the new frame. Entrance effects still play. Leave speech bubble translations unpinned so they follow the artwork.
 

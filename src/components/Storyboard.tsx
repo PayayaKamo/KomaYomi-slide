@@ -43,7 +43,7 @@ export default function Storyboard({ p, index, pick, play, add, ratio, move }: P
   const text = new Set(p.captions.map((c) => c.shotId || c.pageId))
   useEffect(() => {
     const selected = ref.current?.querySelector('.selected')
-    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    selected?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [index, p.shots.length])
   return (
     <div className="board">

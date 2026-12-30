@@ -128,6 +128,7 @@ export function TextLayer({ captions, selected, size, view, onSelect, onEdit, la
   const canvas = useRef<HTMLCanvasElement>(null)
   const [metrics] = useState(() => document.createElement('canvas').getContext('2d')!)
   const bounds = useMemo(() => captions.map((c) => captionBounds(metrics, c)), [captions, metrics])
+  const boxIndex = captions.findIndex((c) => c.id === selected && c.box)
   useLayoutEffect(() => {
     const el = canvas.current
     const ctx = el?.getContext('2d')
@@ -163,6 +164,22 @@ export function TextLayer({ captions, selected, size, view, onSelect, onEdit, la
           }}
         />
       ))}
+      {boxIndex >= 0 && (
+        <div
+          className="ky-caption__resize"
+          style={styleFor(onStage(bounds[boxIndex], view))}
+          aria-hidden="true"
+        >
+          {['nw', 'ne', 'sw', 'se'].map((corner) => (
+            <span
+              key={corner}
+              className={'ky-caption__corner ky-' + corner}
+              data-box-corner={corner}
+              data-caption-owner={selected}
+            />
+          ))}
+        </div>
+      )}
     </>
   )
 }

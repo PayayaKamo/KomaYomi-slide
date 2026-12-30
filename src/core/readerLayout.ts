@@ -109,16 +109,24 @@ export function appendReaderShots(
     const box = aligned(panel, doc, language)
     // Centre an aspect-locked frame on the complete panel, including tall panels.
     const width = Math.max(0.01, box.w * page.width, box.h * page.height * ratio)
+    const number = shots.size + 1
     const shot: Shot = {
       id: uid(),
       pageId: page.id,
-      name: 'P' + project.pages.length + ' · ' + (shots.size + 1),
+      name: page.edition
+        ? page.edition.toUpperCase() + ' · ' + page.group + '.' + number
+        : 'P' + project.pages.length + ' · ' + number,
+      ...(page.edition ? { reading: page.edition, panelId: page.group + ':' + number } : {}),
       x: (box.x + box.w / 2) * page.width - width / 2,
       y: (box.y + box.h / 2) * page.height - width / (2 * ratio),
       width,
       move: shots.size ? 0.8 : 0.5,
       hold: 2.5,
-      transition: shots.size ? 'move' : 'fade',
+      transition: shots.size
+        ? 'move'
+        : page.edition && project.shots.at(-1)?.reading !== page.edition
+          ? 'cut'
+          : 'fade',
       easing: 'smooth',
     }
     shots.set(panel.id, shot)

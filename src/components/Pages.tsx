@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Camera, Ellipsis, PanelLeftClose, Trash2, Upload, FilePenLine } from 'lucide-react'
 import { num } from '../core/model'
-import type { Page, Project } from '../core/types'
+import type { Page, Project, Reading } from '../core/types'
 import { IconButton, Menu } from './Common'
 import { useT } from '../i18n'
 export default function Pages({
   p,
   current,
+  reading,
   pick,
   add,
   close,
@@ -15,6 +16,7 @@ export default function Pages({
 }: {
   p: Project
   current?: Page
+  reading?: Reading
   pick: (pg: Page) => void
   add: () => void
   close: () => void
@@ -26,13 +28,21 @@ export default function Pages({
   useEffect(() => {
     ref.current?.querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
   }, [current?.id])
+  const groups = new Map<string, Page>()
+  for (const page of p.pages) {
+    const key = page.group ? 'group:' + page.group : 'page:' + page.id
+    if (!groups.has(key) || page.edition === reading || page.id === current?.id) groups.set(key, page)
+  }
+  const pages = Array.from(groups.values())
   const counts = new Map<string, number>()
-  for (const shot of p.shots) counts.set(shot.pageId, (counts.get(shot.pageId) ?? 0) + 1)
+  for (const shot of p.shots)
+    if (!reading || !shot.reading || shot.reading === reading)
+      counts.set(shot.pageId, (counts.get(shot.pageId) ?? 0) + 1)
   return (
     <>
       <div className="panelHead">
         <h2>
-          {t('Pages|漫画页|ページ')} <span className="count">{p.pages.length}</span>
+          {t('Pages|漫画页|ページ')} <span className="count">{pages.length}</span>
         </h2>
         <IconButton label={t('Hide pages|隐藏页面|ページを閉じる')} onClick={close}>
           <PanelLeftClose />
@@ -43,7 +53,7 @@ export default function Pages({
         {t('Import pages|导入漫画|画像を追加')}
       </button>
       <div className="pageList" ref={ref}>
-        {p.pages.map((pg, i) => (
+        {pages.map((pg, i) => (
           <div key={pg.id} className={'pageRow ' + (pg.id === current?.id ? 'chosen' : '')}>
             <button
               className="pageItem"

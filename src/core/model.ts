@@ -120,7 +120,12 @@ export function reorder<T>(items: T[], from: number, to: number) {
 }
 export function addReading(p: Project, language: 'zh' | 'en'): Project {
   if (!p.shots.length || p.shots.some((s) => s.reading === language)) return p
-  const shots: Shot[] = p.shots.map((s) => (s.reading ? s : { ...s, reading: 'ja' }))
+  const legacy = p.shots.some((s) => s.reading && s.reading !== 'ja' && !s.panelId)
+  const shots: Shot[] = p.shots.map((s) => ({
+    ...s,
+    reading: s.reading ?? 'ja',
+    panelId: s.panelId ?? (legacy ? undefined : uid()),
+  }))
   const source = shots.filter((s) => s.reading === 'ja')
   if (!source.length) return p
   const copies = source.map((s, i): Shot => ({

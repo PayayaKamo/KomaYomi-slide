@@ -179,6 +179,7 @@ test('touch editing preserves the selected shot, vertical text and screen pin th
   await text.fill(words)
   await expect(button(props, 'Vertical')).toHaveClass(/chosen/)
   await props.getByRole('combobox', { name: 'Entrance' }).selectOption('type')
+  await expect(props.getByRole('checkbox', { name: 'Mask original text' })).not.toBeChecked()
   const fixed = props.getByRole('checkbox', { name: 'Pin to screen' })
   await fixed.tap()
   await expect(fixed).toBeChecked()
