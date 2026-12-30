@@ -14,6 +14,8 @@ test('group reading links and two-pass downloads return to the opening panel', a
   await page.locator('.sampleDownload').nth(1).click()
   const file = await download
   expect(file.suggestedFilename()).toBe('oomuroke-08-106-JA-ZH.kys')
+  // WebKit can signal the download while the packaging dialog still blocks imports.
+  await expect(page.getByRole('dialog')).toBeHidden()
   await page.getByTestId('project-file').setInputFiles((await file.path())!)
   await expect(player).toHaveAttribute('data-running', 'true')
   await expect(player.locator('.readingSwitch button')).toHaveText(['JA', 'ZH'])
