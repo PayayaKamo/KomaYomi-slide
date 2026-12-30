@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test'
-const baseURL = 'http://127.0.0.1:5291/'
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 5291)
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PLAYWRIGHT_PORT')
+const baseURL = 'http://127.0.0.1:' + port + '/'
 const engine = process.env.PLAYWRIGHT_CHANNEL || 'chrome'
 export default defineConfig({
   testDir: './e2e',
@@ -15,7 +17,8 @@ export default defineConfig({
       : { channel: engine }),
   },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5291 --strictPort',
+    env: { KYS_E2E: '1' },
+    command: 'npm run dev -- --host 127.0.0.1 --port ' + port + ' --strictPort',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

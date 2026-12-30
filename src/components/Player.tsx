@@ -4,6 +4,7 @@ import {
   ChevronDown,
   CircleAlert,
   CirclePlay,
+  ListVideo,
   LoaderCircle,
   Maximize,
   Minimize,
@@ -12,6 +13,7 @@ import {
   PencilLine,
   Play,
   RotateCcw,
+  Search,
   SkipBack,
   SkipForward,
   X,
@@ -28,10 +30,13 @@ import {
   goTo,
   planFor,
   seek,
+  startAt,
   switchReading,
   tick,
   togglePlay,
+  type Playhead,
 } from './playback'
+import { Modal } from './Common'
 import { ReadingSwitch } from './Samples'
 import './Player.css'
 
@@ -40,8 +45,9 @@ type PlayerProps = {
   lang: 'en' | 'zh' | 'ja'
   startIndex: number
   autoplay: boolean
-  onClose: (index: number) => void
-  onEdit?: () => void
+  initialHead?: Playhead
+  onClose: (index: number, resume: { auto: boolean; head: Playhead }) => void
+  onEdit?: (index: number) => void
 }
 
 const copy = {
@@ -56,6 +62,12 @@ const copy = {
     previous: 'Previous shot',
     next: 'Next shot',
     shot: 'Shot',
+    jump: 'Go to shot',
+    search: 'Shot number or name',
+    page: 'Page',
+    pageLabel: 'Page #',
+    allPages: 'All pages',
+    empty: 'No matching shots',
     seek: 'Seek',
     speed: 'Playback speed',
     auto: 'Auto',
@@ -79,6 +91,12 @@ const copy = {
     previous: '上一镜头',
     next: '下一镜头',
     shot: '镜头',
+    jump: '跳转镜头',
+    search: '镜头序号或名称',
+    page: '页',
+    pageLabel: '第 # 页',
+    allPages: '全部页面',
+    empty: '没有匹配的镜头',
     seek: '播放进度',
     speed: '播放速度',
     auto: '自动',
@@ -102,6 +120,12 @@ const copy = {
     previous: '前のショット',
     next: '次のショット',
     shot: 'ショット',
+    jump: 'ショットに移動',
+    search: '番号または名前',
+    page: 'ページ',
+    pageLabel: '# ページ',
+    allPages: '全ページ',
+    empty: '一致するショットはありません',
     seek: '再生位置',
     speed: '再生速度',
     auto: '自動',
@@ -129,14 +153,149 @@ type PlayerDocument = Document & {
 }
 const screenElement = (doc: PlayerDocument) => doc.fullscreenElement || doc.webkitFullscreenElement
 
-export default function Player({ project, lang = 'en', startIndex, autoplay, onClose, onEdit }: PlayerProps) {
+function ShotNavigator({
+  project,
+  index,
+  t,
+  finish,
+}: {
+  project: Project
+  index: number
+  t: (typeof copy)['en']
+  finish: (target?: number) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const reading = project.shots[index].reading
+  const { pages, shots } = useMemo(() => {
+    // Page numbers follow the editor, including when each edition has its own image.
+    const shots = project.shots.map((shot, i) => ({ shot, i })).filter(({ shot }) => shot.reading === reading)
+    const used = new Set(shots.map(({ shot }) => shot.pageId))
+    const pages = new Map<string, { number: number; name: string }>()
+    const numbers = new Map<string, number>()
+    for (const p of project.pages) {
+      const key = p.group ? 'group:' + p.group : 'page:' + p.id
+      if (!numbers.has(key)) numbers.set(key, numbers.size + 1)
+      if (used.has(p.id)) pages.set(p.id, { number: numbers.get(key)!, name: p.name })
+    }
+    return { pages, shots }
+  }, [project, reading])
+  const term = query.trim().normalize('NFKC').toLowerCase()
+  const number = /^#?\d+$/.test(term) ? Number(term.replace('#', '')) : undefined
+  const matches = shots.filter(({ shot, i }) => {
+    if (page && shot.pageId !== page) return false
+    if (number !== undefined) return i + 1 === number
+    return !term || shot.name.normalize('NFKC').toLowerCase().includes(term)
+  })
+  const first = page || term ? matches[0]?.i : index
+  useEffect(() => {
+    // Leave room for the list on phones until the reader taps the input.
+    if (!matchMedia('(pointer: coarse)').matches) search.current?.focus()
+  }, [])
+  useEffect(() => {
+    const current = list.current?.querySelector<HTMLElement>('[tabindex="0"]')
+    current?.scrollIntoView({ block: 'center' })
+  }, [query, page])
+  return (
+    <Modal title={t.jump + (reading ? ' · ' + reading.toUpperCase() : '')} close={() => finish()}>
+      <div
+        className="ky-player__navigator"
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.target instanceof HTMLSelectElement) return
+          const target = e.target as HTMLElement
+          if (e.key === 'Escape' && target === search.current) {
+            // Search fields consume Escape to clear their text before the dialog sees it.
+            e.preventDefault()
+            finish()
+            return
+          }
+          if (e.key === 'Enter' && target === search.current && first !== undefined) {
+            e.preventDefault()
+            finish(first)
+          }
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+          e.preventDefault()
+          const down = e.key === 'ArrowDown'
+          const current = list.current?.querySelector<HTMLElement>('[tabindex="0"]')
+          const next =
+            target === search.current
+              ? current
+              : down
+                ? target.nextElementSibling
+                : (target.previousElementSibling ?? search.current)
+          if (next instanceof HTMLElement) next.focus()
+        }}
+      >
+        <div className="ky-player__filters">
+          <label>
+            <Search size={16} />
+            <input
+              ref={search}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.search}
+              aria-label={t.search}
+              enterKeyHint="go"
+            />
+          </label>
+          <select
+            aria-label={t.page}
+            value={page}
+            onChange={(e) => {
+              setPage(e.target.value)
+              setQuery('')
+            }}
+          >
+            <option value="">{t.allPages}</option>
+            {Array.from(pages, ([id, p]) => (
+              <option key={id} value={id}>
+                {two(p.number)} · {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div ref={list} className="ky-player__results">
+          {matches.map(({ shot, i }) => (
+            <button
+              type="button"
+              key={shot.id}
+              tabIndex={i === first ? 0 : -1}
+              aria-current={i === index ? 'step' : undefined}
+              title={shot.name}
+              onClick={() => finish(i)}
+            >
+              <b>#{two(i + 1)}</b>
+              <span>{shot.name || t.shot + ' ' + (i + 1)}</span>
+              <small>{t.pageLabel.replace('#', two(pages.get(shot.pageId)!.number))}</small>
+            </button>
+          ))}
+          {!matches.length && <div role="status">{t.empty}</div>}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+export default function Player({
+  project,
+  lang = 'en',
+  startIndex,
+  autoplay,
+  initialHead,
+  onClose,
+  onEdit,
+}: PlayerProps) {
   const t = copy[lang]
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [auto, setAuto] = useState(autoplay)
   const plans = useMemo(() => ({ auto: planFor(project, true), manual: planFor(project, false) }), [project])
   const plan = auto ? plans.auto : plans.manual
-  const [head, setHead] = useState(() => goTo(plan, startIndex))
+  const [head, setHead] = useState(() => initialHead ?? startAt(plan, startIndex, true))
+  const [navigating, setNavigating] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [error, setError] = useState<Error | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -152,6 +311,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   const canFullscreen = doc.fullscreenEnabled || doc.webkitFullscreenEnabled
   const { images, loaded } = usePageWindow(project, head.index, attempt, setError)
   const ready = loaded && !error && !!shot
+  const playing = ready && head.running && !navigating
   const started = useRef(false)
   const held = !auto && head.time >= endOf(plan, head.index)
   const ended = head.time >= plan.total
@@ -261,7 +421,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
   }, [plan, head.index, drawTime, shot, images, size, held, ready, revealed])
 
   useEffect(() => {
-    if (!ready || !head.running) return
+    if (!playing) return
     let frame = 0,
       last = performance.now()
     const reset = () => {
@@ -279,7 +439,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', reset)
     }
-  }, [ready, head.running, plan, speed])
+  }, [playing, plan, speed])
 
   function jump(step: number) {
     setHead((h) => {
@@ -306,7 +466,28 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
     setAuto(!auto)
   }
 
+  function closePlayer() {
+    onClose(head.index, { auto, head })
+  }
+
+  function finishNavigation(index?: number) {
+    if (index !== undefined) {
+      const target = startAt(plan, index)
+      setHead({ ...target, running: target.running && (head.running || held) })
+    }
+    setNavigating(false)
+    if (fullscreen) hide()
+    else wake()
+  }
+
+  useEffect(() => {
+    // Removing a native dialog can leave focus on the document body. Keep
+    // the next Tab or Space in the player even if it was opened with G.
+    if (!navigating) root.current?.focus({ preventScroll: true })
+  }, [navigating])
+
   function key(event: KeyboardEvent) {
+    if (navigating) return
     event.stopImmediatePropagation()
     if (event.metaKey || event.altKey || event.ctrlKey) return
     if (!fullscreen || event.key === 'Tab') wake()
@@ -326,10 +507,12 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       return
     }
     if (event.key === 'Escape') {
-      if (!screenElement(document)) onClose(head.index)
+      if (!screenElement(document)) closePlayer()
       return
     }
-    if (!ready || event.target instanceof HTMLSelectElement) return
+    if (event.target instanceof HTMLSelectElement) return
+    // A large page can still be decoding when a presenter asks for another one.
+    if (!ready && (event.key.toLowerCase() !== 'g' || error)) return
     if (event.target instanceof HTMLButtonElement && (event.key === ' ' || event.key === 'Enter')) return
     if (
       event.target instanceof HTMLInputElement &&
@@ -337,6 +520,9 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
     )
       return
     switch (event.key.toLowerCase()) {
+      case 'g':
+        if (!event.repeat && scrubbing.current === null) setNavigating(true)
+        break
       case 'arrowleft':
       case 'pageup':
         jump(-1)
@@ -447,7 +633,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
       data-testid="player"
       data-shot={head.index + 1}
       data-auto={auto}
-      data-running={ready && head.running}
+      data-running={playing}
       data-revealed={revealed}
       data-idle={controlsHidden}
       tabIndex={-1}
@@ -466,7 +652,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
         if (e.target !== e.currentTarget) wake()
       }}
       onClick={(e) => {
-        if (e.detail && e.target instanceof Element && e.target.closest('button'))
+        if (!navigating && e.detail && e.target instanceof Element && e.target.closest('button'))
           root.current?.focus({ preventScroll: true })
       }}
     >
@@ -488,15 +674,25 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
         }}
       />
       <div className="ky-player__top ky-player__hud">
-        <div className="ky-player__title">
+        <button
+          type="button"
+          className="ky-player__title"
+          disabled={!!error}
+          aria-haspopup="dialog"
+          title={t.jump + ' (G)'}
+          aria-label={t.jump + ' · ' + t.shot + ' ' + (head.index + 1) + ' / ' + project.shots.length}
+          aria-keyshortcuts="G"
+          onClick={() => setNavigating(true)}
+        >
           <strong>{project.name}</strong>
           {shot && (
             <span>
-              {t.shot} {two(head.index + 1)} / {two(project.shots.length)}
-              {shot.name && '　' + shot.name}
+              <ListVideo size={16} /> <i>{t.shot} </i>
+              {two(head.index + 1)} / {two(project.shots.length)}
+              {shot.name && <i>{'　' + shot.name}</i>}
             </span>
           )}
-        </div>
+        </button>
         <ReadingSwitch
           shots={project.shots}
           index={head.index}
@@ -506,14 +702,19 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
           }}
         />
         {onEdit && (
-          <button type="button" onClick={onEdit} className="ky-player__edit">
+          <button
+            type="button"
+            aria-label={t.edit}
+            onClick={() => onEdit(head.index)}
+            className="ky-player__edit"
+          >
             <PencilLine size={15} />
-            {t.edit}
+            <span>{t.edit}</span>
           </button>
         )}
         <button
           type="button"
-          onClick={() => onClose(head.index)}
+          onClick={closePlayer}
           aria-label={t.close}
           title={t.close + ' (Esc)'}
           className="ky-player__close"
@@ -521,6 +722,7 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
           <X size={21} />
         </button>
       </div>
+      {navigating && <ShotNavigator project={project} index={head.index} t={t} finish={finishNavigation} />}
       {!ready && (
         <div className="ky-player__message" role={error ? 'alert' : 'status'}>
           {error ? (

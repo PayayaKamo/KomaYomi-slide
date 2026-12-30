@@ -1,5 +1,40 @@
 import { expect, test } from '@playwright/test'
 
+test('the guide opens an interactive translation exercise at the original panel', async ({ page }) => {
+  await page.goto('./?view=guide&lang=zh#guide/add-a-vertical-translation')
+  await page.locator('article a[href*="demo=reveal-zh"]').first().click()
+  const player = page.getByTestId('player')
+  await expect(player).toHaveAttribute('data-auto', 'false')
+  await expect(player).toHaveAttribute('data-running', 'true')
+  await expect(player).toHaveAttribute('data-revealed', 'false')
+  await player.locator('canvas').click()
+  await expect(player).toHaveAttribute('data-revealed', 'true')
+  await expect(player).toHaveAttribute('data-shot', '1')
+  await page.keyboard.press('Space')
+  await expect(player).toHaveAttribute('data-shot', '2')
+})
+
+test('watch guide and local device checks work without writing to the editor draft', async ({ page }) => {
+  await page.goto('./?lang=en')
+  await page.getByTestId('pages-file').setInputFiles('public/demo/2.webp')
+  await expect(page.locator('.saved')).toHaveText('Saved locally')
+  await page.goto('./?view=player&lang=en')
+  await page.getByRole('link', { name: 'How to watch' }).click()
+  await expect(page).toHaveURL(/#watch$/)
+  await expect(page.locator('article')).toContainText('.mnproj')
+  await page.locator('aside a[href="#platforms"]').click()
+  await page.getByLabel('Language').selectOption('zh')
+  const check = page.getByTestId('device-check')
+  await check.getByRole('button', { name: '开始自检' }).click()
+  await expect(check).toHaveAttribute('aria-busy', 'false', { timeout: 25000 })
+  await expect(check.locator('[data-check="archive"]')).toHaveAttribute('data-ok', 'true')
+  await expect(check.locator('[data-check="storage"]')).toHaveAttribute('data-ok', 'true')
+  await expect(check.locator('[data-check="video"]')).toContainText(/MP4|WebM|未确认/)
+  await page.goto('./?lang=en')
+  await expect(page.getByTestId('clip')).toHaveCount(1)
+  await expect(page.locator('.pageItem')).toHaveAttribute('title', '2.webp')
+})
+
 test('translated Markdown links resolve to the same section across languages', async ({ page }) => {
   await page.goto('./?view=guide&lang=zh#reader')
   await page.locator('article a[href$="#format/limits-and-recovery"]').click()

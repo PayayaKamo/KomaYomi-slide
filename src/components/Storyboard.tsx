@@ -65,9 +65,9 @@ export default function Storyboard({ p, index, pick, play, add, ratio, move }: P
           </IconButton>
           <IconButton
             data-testid="play"
-            label={t('Play from beginning|从头播放|最初から再生')}
+            label={t('Preview from current shot (P)|从当前镜头预览 (P)|現在のカットからプレビュー (P)')}
             className="round"
-            disabled={!p.shots.length}
+            disabled={index < 0}
             onClick={play}
           >
             <Play fill="currentColor" />

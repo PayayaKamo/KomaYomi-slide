@@ -8,6 +8,7 @@ import {
   FileBox,
   Film,
   FolderOpen,
+  Play,
   SquarePen,
 } from 'lucide-react'
 import { context, initialLang, languageNames, langs, route, useLang, useT, type Lang } from './i18n'
@@ -30,11 +31,14 @@ import { useWorkspace } from './core/workspace'
 import type { Project } from './core/types'
 import Editor from './components/Editor'
 import Player from './components/Player'
+import type { Playhead } from './components/playback'
 import { lazy, Suspense } from 'react'
 const Guide = lazy(() => import('./components/Guide'))
 const query = new URLSearchParams(location.search)
 const view = query.get('view')
 const selectedSample = view === 'player' ? samples.find((s) => s.id === query.get('demo')) : undefined
+const example =
+  view === 'player' ? (['zh', 'en'] as const).find((l) => query.get('demo') === 'reveal-' + l) : undefined
 const requestedMode = query.get('read') || 'all'
 const initialMode = Object.hasOwn(readings, requestedMode) ? (requestedMode as Mode) : 'all'
 type Dialog =
@@ -44,6 +48,17 @@ type Dialog =
   | { kind: 'confirm'; message: string; action: () => void }
   | { kind: 'rename'; name: string; submit: (v: string) => void }
   | { kind: 'convert'; file: File; languages: string[] }
+
+type Selection = { page?: string; shot?: string }
+type Resume = { auto: boolean; head: Playhead }
+
+function lastSelection(): Selection {
+  try {
+    const selection = JSON.parse(localStorage.getItem('kys-selection') || '{}')
+    if (typeof selection.page === 'string' && typeof selection.shot === 'string') return selection
+  } catch {}
+  return {}
+}
 
 export default function App() {
   const [lang, set] = useState<Lang>(initialLang)
@@ -75,16 +90,23 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const t = useT(),
     lang = useLang()
   const [viewer, setViewer] = useState(view === 'player')
-  const ws = useWorkspace(viewer, selectedSample?.id, initialMode)
+  const ws = useWorkspace(viewer, selectedSample?.id, initialMode, example)
   const { p } = ws
   const pages = useRef<HTMLInputElement>(null),
     projects = useRef<HTMLInputElement>(null)
-  const [selection, setSelection] = useState<{ page?: string; shot?: string }>({
-    shot: p.shots[0]?.id,
-  })
+  const [selection, setSelection] = useState<Selection>(() => (viewer ? {} : lastSelection()))
+  useEffect(() => {
+    if (!ws.ready || ws.sample || viewer || !ws.saved) return
+    const shot = p.shots.find((s) => s.id === selection.shot && s.pageId === selection.page)
+    try {
+      if (shot) localStorage.setItem('kys-selection', JSON.stringify({ page: shot.pageId, shot: shot.id }))
+      else localStorage.removeItem('kys-selection')
+    } catch {}
+  }, [selection, ws.saved, ws.ready, ws.sample, viewer, p])
   const [dialog, show] = useState<Dialog>()
-  const [player, start] = useState<{ auto: boolean; index: number } | undefined>(
-    selectedSample ? { auto: true, index: 0 } : undefined,
+  const [resume, setResume] = useState<Resume>()
+  const [player, start] = useState<{ auto: boolean; index: number; head?: Playhead } | undefined>(
+    selectedSample || example ? { auto: !example, index: 0 } : undefined,
   )
   const [progress, update] = useState(0)
   const cancel = useRef<AbortController | null>(null)
@@ -143,7 +165,7 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
       report(err)
     }
   }
-  function play(auto: boolean, index = 0) {
+  function play(auto: boolean, index: number) {
     start({ auto, index })
   }
   function load(project: Project, sample = false) {
@@ -155,7 +177,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
     ws.replace(project, sample)
     select(project.shots[0]?.pageId, project.shots[0]?.id)
     close()
-    if (viewer) play(!project.captions.some((c) => c.reveal))
+    setResume(undefined)
+    if (viewer) play(!project.captions.some((c) => c.reveal), 0)
   }
   const busy = () =>
     show({ kind: 'busy', message: t('Opening files…|正在打开文件…|ファイルを開いています…') })
@@ -261,12 +284,13 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   }, [viewer, p.name, lang])
   const open = () => projects.current?.click()
   const add = () => pages.current?.click()
-  const enter = () => {
+  const enter = (index: number) => {
     const url = new URL(location.href)
     url.searchParams.delete('view')
     url.searchParams.delete('demo')
     url.searchParams.delete('read')
     history.replaceState(null, '', url)
+    select(p.shots[index]?.pageId, p.shots[index]?.id)
     start(undefined)
     setViewer(false)
   }
@@ -330,7 +354,7 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
             <Brand />
             <span className="grow" />
             <Language set={setLang} />
-            <a href={route('guide', lang)}>
+            <a href={route('guide', lang) + '#watch'} aria-label={t('User guide|使用指南|使い方')}>
               <BookOpen />
             </a>
           </header>
@@ -342,14 +366,31 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
                   'Open a .kys or packaged .mnproj file to play it on this device. Your files stay in this browser.|打开 .kys 或含图 .mnproj 文件即可播放。文件仅在本机处理。|.kys または画像入りの .mnproj を開いて再生します。ファイルはこのブラウザー内で処理されます。',
                 )}
               </p>
+              {resume && (
+                <button className="resume" onClick={() => start({ ...resume, index: resume.head.index })}>
+                  <Play />
+                  <span>
+                    <b>{t('Resume|继续观看|続きから再生')}</b>
+                    <small>
+                      {p.name} · #{resume.head.index + 1}
+                    </small>
+                  </span>
+                </button>
+              )}
               <button className="primary" onClick={open}>
                 <FolderOpen />
                 {openLabel}
               </button>
-              <a href={route('', lang)}>
-                <SquarePen />
-                {t('Open editor|进入编辑器|エディターを開く')}
-              </a>
+              <div className="viewerLinks">
+                <a href={route('guide', lang) + '#watch'}>
+                  <BookOpen />
+                  {t('How to watch|观看指南|視聴ガイド')}
+                </a>
+                <a href={route('', lang)}>
+                  <SquarePen />
+                  {t('Open editor|进入编辑器|エディターを開く')}
+                </a>
+              </div>
             </section>
             <div className="shelf">
               <h2>{t('Sample projects|演示工程|サンプルプロジェクト')}</h2>
@@ -381,9 +422,11 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           lang={lang}
           startIndex={player.index}
           autoplay={player.auto}
-          onClose={(i) => {
+          initialHead={player.head}
+          onClose={(i, position) => {
             start(undefined)
             if (viewer) {
+              setResume(position)
               const url = new URL(location.href)
               url.searchParams.delete('demo')
               history.replaceState(null, '', url)
@@ -392,8 +435,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           }}
           onEdit={
             viewer
-              ? () => {
-                  if (window.confirm(replacing)) enter()
+              ? (index) => {
+                  if (window.confirm(replacing)) enter(index)
                 }
               : undefined
           }

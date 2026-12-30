@@ -4,6 +4,8 @@
 
 Turn manga pages into a guided reading or a video. Frame a panel, move the camera to the next detail, and bring in a vertical translation while the camera travels. Present at your own pace or play the entire sequence on a timeline.
 
+[Open a shared project](docs/watch.md) · [Make a four-shot scene](docs/guide.md#build-a-four-shot-scene) · [Match translated pages](docs/guide.md#match-translated-pages) · [Browser and device compatibility](docs/platforms.md)
+
 ![A manga page, camera frames and the storyboard in KomaYomi Slide](docs/images/editor.webp)
 
 ## Play a chapter
@@ -21,7 +23,7 @@ On the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player), c
 1. The editor opens `gochiusa-14` on first use. Save any draft as `.kys` before switching chapters through **Load sample** in the project menu.
 2. Select a panel and compare **JA**, **ZH** and **EN**. Printed dialogue is part of each image. You can edit separate text layers.
 3. Press **P** to preview from that shot. Pause with **K** during a move and switch languages. The camera stays at the same point in the move.
-4. Choose **Present** to stop for discussion after each shot. In full screen, press **Tab** or tap the top or bottom edge to show the controls.
+4. **Present** (**Shift+P**) starts on the selected shot. Use the adjacent arrow for Manual or Auto from the current shot, the start of this page or the start of the project. Press **G** during playback to find a shot by name, number or page. In full screen, press **Tab** or tap the top or bottom edge to show controls.
 
 See [sample sources and limitations](docs/artwork.md) for credits, artwork and translation details.
 
@@ -29,6 +31,7 @@ See [sample sources and limitations](docs/artwork.md) for credits, artwork and t
 
 - Drop in images, a ZIP or a CBZ chapter. Each page starts with a shot. Reuse panel order from a packaged KomaYomi project.
 - Draw and reorder shots. Control size, position, path curvature, transition, easing and hold time. Use a move, crossfade or cut. Switch between landscape, portrait and square output.
+- For translated artwork, set up Japanese shots first. Choose **Import translated pages** in the project menu to pair Chinese or English images with the originals. Check the thumbnails, use the original on missing pages and refine the framing for each scan.
 - Choose **Translate** (**B**), drag around dialogue and type your translation. In Manual, click once to reveal the translation and again to advance. Use **Add reading pass** to repeat a Japanese sequence with your own translations.
 - Add editable text to a shot or page. Set vertical or horizontal writing, adjust the font and background, and time a fade, rise or character-by-character reveal. Translation text is entered by the author or imported from reader notes.
 - Scrub, change playback speed, present full screen or export a silent video. The player and video exporter share the same renderer.
@@ -57,9 +60,11 @@ The production site caches the application, guide and sample pages for offline u
 
 | Topic | English | 简体中文 | 日本語 |
 | --- | --- | --- | --- |
+| Receiving a file | [Open and play](docs/watch.md) | [打开收到的工程](docs/watch.zh-CN.md) | [受け取ったプロジェクトを開く](docs/watch.ja.md) |
 | Editing and shortcuts | [Getting started](docs/guide.md) | [快速上手](docs/guide.zh-CN.md) | [はじめに](docs/guide.ja.md) |
 | Presenting and rendering | [Playback and video](docs/playback.md) | [播放与视频](docs/playback.zh-CN.md) | [再生と動画](docs/playback.ja.md) |
 | Reader compatibility | [Exchange](docs/reader.md) | [阅读器互通](docs/reader.zh-CN.md) | [リーダーとの連携](docs/reader.ja.md) |
+| Browsers and devices | [Compatibility](docs/platforms.md) | [设备兼容性](docs/platforms.zh-CN.md) | [端末の互換性](docs/platforms.ja.md) |
 | Archive and storage | [File format](docs/format.md) | [工程文件](docs/format.zh-CN.md) | [プロジェクト形式](docs/format.ja.md) |
 
 ## Develop locally

@@ -80,14 +80,23 @@ export async function imagePage(blob: Blob, name: string): Promise<Page> {
   }
 }
 
+export async function pageBytes(pages: readonly Page[]) {
+  if (pages.length > pageLimit) throw new SlideFileError('pages')
+  let total = 0
+  for (const page of pages) {
+    total += (await assetFor(page)).blob.size
+    if (total > maxImages) throw new SlideFileError('images')
+  }
+  return total
+}
+
 /** Natural ordering for the selected files as well as the pages of each CBZ. */
 export async function readPages(files: File[], existing: readonly Page[] = []): Promise<Page[]> {
   if (!files.length) return []
   if (existing.length + files.length > pageLimit) throw new SlideFileError('pages')
   // Charge each page as it will appear in the exported project, even when
   // two pages share the same source. Check the entire selection before decoding.
-  let total = 0
-  for (const page of existing) total += (await assetFor(page)).blob.size
+  let total = await pageBytes(existing)
   const pending: { name: string; read: () => Promise<Blob> }[] = []
   function add(name: string, size: number, read: () => Promise<Blob>) {
     if (existing.length + pending.length >= pageLimit) throw new SlideFileError('pages')

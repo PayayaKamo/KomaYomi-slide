@@ -9,6 +9,7 @@ import {
   goTo,
   planFor,
   seek,
+  startAt,
   tick,
   togglePlay,
 } from '../src/components/playback'
@@ -54,6 +55,18 @@ const manual = planFor(project, false),
   auto = planFor(project, true)
 
 describe('presentation playhead', () => {
+  it('opens on the exact selected panel, except for a same-page automatic preview', () => {
+    expect(startAt(manual, 1, true)).toEqual({ index: 1, time: 1.4, running: true })
+    expect(startAt(auto, 1, true)).toEqual(goTo(auto, 1))
+    expect(startAt(auto, 1)).toEqual({ index: 1, time: 1.4, running: true })
+    for (const change of [{ pageId: 'other' }, { reading: 'zh' as const }]) {
+      const plan = planFor({ ...project, shots: [shot, { ...shot, ...change, id: 'b' }] }, true)
+      expect(startAt(plan, 1, true).time).toBe(1.4)
+    }
+    const position = startAt(manual, 1, true)
+    expect(advanceShot(manual, position)).toEqual(goTo(manual, 2))
+  })
+
   it('preserves movement fraction, pause and manual holds when switching readings', () => {
     const plan = planFor(
       {
@@ -114,7 +127,15 @@ describe('presentation playhead', () => {
   it('keeps the local shot position when changing mode, even with differing holds', () => {
     expect(changeMode(auto, manual, seek(auto, 2.7, true)).time).toBeCloseTo(4.3)
     const end = tick(manual, goTo(manual, 1), 20)
-    expect(changeMode(manual, auto, end)).toEqual({ index: 2, time: 2.4, running: true })
+    expect(changeMode(manual, auto, end)).toEqual({ index: 1, time: 1.4, running: true })
+    expect(changeMode(manual, auto, tick(manual, goTo(manual, 2), 20))).toEqual(goTo(auto, 2))
+    const paused = seek(auto, 1.2, false)
+    expect(changeMode(manual, auto, changeMode(auto, manual, paused))).toEqual(paused)
+    expect(changeMode(manual, auto, seek(manual, 3.7, false))).toEqual({
+      index: 1,
+      time: 1.4,
+      running: false,
+    })
   })
 
   it('pauses, resumes, and replays after the last shot', () => {
@@ -123,6 +144,15 @@ describe('presentation playhead', () => {
     const finished = tick(auto, togglePlay(auto, paused), 20)
     expect(finished).toEqual({ index: 2, time: 3.4, running: false })
     expect(togglePlay(auto, finished)).toEqual(goTo(auto, 0))
+  })
+
+  it('recognizes a held shot even when an earlier animation extended the clock by a fractional duration', () => {
+    const p = { ...project, captions: [{ ...caption, shotId: 'a', delay: 1.7 }] }
+    const from = planFor(p, false)
+    const to = planFor(p, true)
+    const held = tick(from, goTo(from, 1), 20)
+    expect(held.time).toBe(5.6)
+    expect(changeMode(from, to, held)).toEqual({ index: 1, time: 1.4, running: true })
   })
 
   it('waits for a page-wide caption only on entering the page', () => {

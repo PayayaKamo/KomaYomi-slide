@@ -328,6 +328,70 @@ hr {
 .topbar > .outline {
   min-height: 37px;
 }
+.presentGroup {
+  display: flex;
+  flex: none;
+}
+.presentGroup .present {
+  min-height: 37px;
+  border-radius: 8px 0 0 8px;
+  border-right: 0;
+}
+.presentGroup .menu > button {
+  height: 100%;
+  padding: 0 7px;
+  border-radius: 0 8px 8px 0;
+  border: 1px solid #d9dce5;
+}
+.presentGroup .menu > button[aria-expanded='true'] {
+  color: var(--purple);
+  background: var(--light);
+}
+.presentGroup .options {
+  width: min(335px, 96vw);
+  padding-inline: 12px;
+  max-height: calc(100dvh - 62px);
+  overflow: auto;
+}
+.startRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 0;
+}
+.startRow + .startRow {
+  border-top: 1px solid var(--line);
+}
+.startRow strong {
+  font-weight: 600;
+}
+.startRow small {
+  display: block;
+  color: var(--dim);
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.startRow button {
+  background: var(--bg);
+  padding-inline: 9px;
+  gap: 5px;
+  min-height: 39px;
+}
+.startRow button:first-of-type {
+  background: var(--light);
+  color: var(--purple);
+}
+.startRow button:not(:disabled):hover {
+  background: var(--accent);
+  color: white;
+}
+.projectMenu .options {
+  max-height: calc(100dvh - 61px);
+  overflow: auto;
+}
 .pages,
 .props,
 .workspace {
@@ -1034,6 +1098,60 @@ dialog::backdrop,
   width: 100%;
   accent-color: var(--accent);
 }
+.editionFiles,
+.editionPairs > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.editionFiles,
+.editionPairs + footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.editionPairs {
+  max-height: 40dvh;
+  overflow: auto;
+  padding-inline: 3px;
+  border-block: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.editionPairs > div {
+  gap: 6px;
+  padding: 9px 0;
+  color: var(--dim);
+}
+.editionPairs > div + div {
+  border-top: 1px solid var(--line);
+}
+.editionPairs img {
+  width: min(50px, 12vw);
+  height: 70px;
+  object-fit: contain;
+  background: var(--bg);
+}
+.editionPairs label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  margin-inline-start: 4px;
+}
+.editionPairs label > span:first-child {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.editionPairs .select select {
+  min-width: 0;
+  width: 100%;
+  color: var(--purple);
+  background-color: var(--light);
+}
+.modal p.danger {
+  color: #b42c40;
+}
 .exports {
   gap: 4px;
   margin: 0 -8px;
@@ -1066,7 +1184,7 @@ dialog::backdrop,
 }
 .lobby {
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   margin: clamp(18px, 7vh, 100px) auto 4vh;
   background: white;
   border-radius: 16px;
@@ -1243,6 +1361,7 @@ dialog::backdrop,
   }
 }
 .lobby section {
+  min-width: 0;
   justify-content: center;
   padding: clamp(24px, 4vw, 48px);
   display: flex;
@@ -1265,6 +1384,30 @@ dialog::backdrop,
   margin-top: 10px;
   display: flex;
   gap: 7px;
+}
+.viewerLinks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+.lobby .resume {
+  padding: 10px 12px;
+  gap: 12px;
+  background: var(--light);
+  color: var(--purple);
+  text-align: left;
+  justify-content: start;
+}
+.resume span {
+  min-width: 0;
+}
+.resume small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #575080;
 }
 @media (max-width: 1250px) {
   .tools {
@@ -1479,6 +1622,26 @@ dialog::backdrop,
   }
 }
 @media (max-width: 435px) {
+  .presentGroup .options.right {
+    position: fixed;
+    right: 2vw;
+    top: 53px;
+  }
+  .studio .topbar .projectMenu > button {
+    flex-shrink: 1;
+  }
+  .studio .topbar .brand {
+    display: none;
+  }
+  .studio .projectMenu .options.left {
+    left: 0;
+  }
+  .presentGroup .menu > button {
+    padding-inline: 6px;
+  }
+  .startRow button {
+    padding-inline: 6px;
+  }
   .tools button {
     padding-inline: 5px;
     min-width: 27px;

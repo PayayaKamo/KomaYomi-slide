@@ -8,6 +8,8 @@ import {
   LibraryBig,
   ChevronRight,
   Clapperboard,
+  MonitorSmartphone,
+  FolderOpen,
   FileBox,
   Menu,
   Play,
@@ -17,22 +19,32 @@ import {
   X,
 } from 'lucide-react'
 import { Brand, Language } from './Common'
+import DeviceCheck from './DeviceCheck'
 import { route, useLang, useT, type Lang } from '../i18n'
 import './Guide.css'
 
 const chapters = [
   { key: 'guide', title: 'Getting started|快速上手|はじめに', icon: Rocket },
+  {
+    key: 'watch',
+    title: 'Open a shared project|打开收到的工程|受け取ったプロジェクトを開く',
+    icon: FolderOpen,
+  },
   { key: 'artwork', title: 'Sample projects|演示工程|サンプルプロジェクト', icon: LibraryBig },
   { key: 'playback', title: 'Playback & video|播放与视频|再生と動画', icon: Clapperboard },
   { key: 'reader', title: 'KomaYomi Reader|阅读器互通|リーダーとの連携', icon: BookOpenText },
   { key: 'format', title: 'Project files|工程文件|プロジェクト形式', icon: FileBox },
+  { key: 'platforms', title: 'Device compatibility|设备兼容性|端末の互換性', icon: MonitorSmartphone },
 ] as const
 type Chapter = (typeof chapters)[number]['key']
-const docs = import.meta.glob<string>('../../docs/{guide,artwork,playback,reader,format}*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
+const docs = import.meta.glob<string>(
+  '../../docs/{guide,watch,artwork,playback,reader,format,platforms}*.md',
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+)
 const suffix = { en: '', zh: '.zh-CN', ja: '.ja' }
 const source = (key: Chapter, lang: Lang) => docs[`../../docs/${key}${suffix[lang]}.md`]
 const slug = (s: string) =>
@@ -51,10 +63,12 @@ function hrefFor(path: string, lang: Lang) {
     const kind = path === '../public/demo' || path === '../src/samples' ? 'tree' : 'blob'
     return 'https://github.com/PayayaKamo/KomaYomi-slide/' + kind + '/main/' + path.slice(3)
   }
-  if (path.startsWith('https://payayakamo.github.io/KomaYomi-slide/?view=player'))
-    return './' + new URL(path).search
-  const m = path.match(/^(guide|artwork|playback|reader|format)(?:\.(ja|zh-CN))?\.md(?:#(.+))?$/)
-  if (!m) return path
+  if (path.startsWith('https://payayakamo.github.io/KomaYomi-slide/')) {
+    const url = new URL(path)
+    return './' + url.search + url.hash
+  }
+  const m = path.match(/^(\w+)(?:\.(ja|zh-CN))?\.md(?:#(.+))?$/)
+  if (!m || !chapters.some((c) => c.key === m[1])) return path
   const key = m[1] as Chapter
   const other = m[2] === 'ja' ? 'ja' : m[2] === 'zh-CN' ? 'zh' : 'en'
   const index = m[3] ? anchors(key, other).indexOf(slug(decodeURIComponent(m[3]))) : -1
@@ -293,6 +307,7 @@ export default function Guide({ setLang }: { setLang: (lang: Lang) => void }) {
             </div>
             <h1>{page.title}</h1>
             <p className="ky-guide-lead" dangerouslySetInnerHTML={{ __html: page.lead }} />
+            {page.key === 'platforms' && <DeviceCheck />}
             {page.key === 'guide' && (
               <img
                 className="ky-guide-hero"

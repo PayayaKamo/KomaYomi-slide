@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Page, Project } from './types'
 import { loadDraft, saveDraft, revokePages } from './files'
-import { demo, type SampleId, type Mode } from '../samples'
+import { demo, revealExample, type SampleId, type Mode } from '../samples'
 import { SlideFileError } from './fileErrors'
 
 interface State {
@@ -12,8 +12,8 @@ interface State {
 function initial(p: Project): State {
   return { p, past: [], next: [] }
 }
-export function useWorkspace(viewer: boolean, id?: SampleId, mode?: Mode) {
-  const [state, setState] = useState(() => initial(demo(id, mode)))
+export function useWorkspace(viewer: boolean, id?: SampleId, mode?: Mode, example?: 'zh' | 'en') {
+  const [state, setState] = useState(() => initial(example ? revealExample(example) : demo(id, mode)))
   const [ready, setReady] = useState(viewer)
   const lastChange = useRef({ key: '', time: 0 })
   const [saved, setSaved] = useState<Project | null>(null)
@@ -21,7 +21,7 @@ export function useWorkspace(viewer: boolean, id?: SampleId, mode?: Mode) {
   const active = useRef(new Set<Project>())
   const known = useRef(new Map<string, Page>())
   const alive = useRef(new Set<Project>())
-  const [sample, setSample] = useState(!viewer || !!id)
+  const [sample, setSample] = useState(!viewer || !!id || !!example)
   const { p, past, next } = state
   const mark = (project: Project) => {
     setSaved(project)

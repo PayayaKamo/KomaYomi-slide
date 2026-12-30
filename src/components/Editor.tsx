@@ -19,7 +19,6 @@ import {
   PanelLeftOpen,
   Play,
   Plus,
-  Presentation,
   Redo2,
   Route,
   Scan,
@@ -36,6 +35,9 @@ import { aspect, uid, type Page, type Caption, type Shot, type Project } from '.
 import type { useWorkspace } from '../core/workspace'
 import Stage, { type StageTool } from './Stage'
 import Pages from './Pages'
+import Present from './Present'
+import EditionImport from './EditionImport'
+import { linkedShots } from '../core/readings'
 import Storyboard from './Storyboard'
 import Inspector from './Inspector'
 import { Brand, IconButton, Language, Menu, Modal } from './Common'
@@ -44,7 +46,7 @@ type Props = {
   setLang: (l: Lang) => void
   open: () => void
   add: () => void
-  play: (auto: boolean, i?: number) => void
+  play: (auto: boolean, i: number) => void
   exportFile: () => void
   save: () => void
   reset: (sample: boolean) => void
@@ -75,17 +77,16 @@ export default function Editor({
   const lang = useLang(),
     t = useT()
   const [addingPass, adding] = useState(false)
+  const [importingEdition, setImportingEdition] = useState(false)
   const available = (['zh', 'en'] as const).filter((l) => !p.shots.some((s) => s.reading === l))
+  const canAdd = !!available.length && p.shots.some((s) => !s.reading || s.reading === 'ja')
+  const importLabel = t('Import translated pages|导入译版图片|翻訳版の画像を追加')
   const addLabel = t('Add reading pass|添加语言轮次|言語を追加')
-  function append(language: 'zh' | 'en') {
+  function append(language: 'zh' | 'en', next = addReading(p, language)) {
+    ws.change(next)
     adding(false)
-    const next = addReading(p, language)
-    commit(next)
-    pick(
-      next.shots.find(
-        (s) => s.reading === language && s.panelId && s.panelId === next.shots[index]?.panelId,
-      ) ?? next.shots[p.shots.length],
-    )
+    setImportingEdition(false)
+    pick(next.shots[linkedShots(next.shots, index)[language] ?? p.shots.length])
   }
   const [caption, setCaption] = useState<string>()
   const [zoom, setZoom] = useState(1)
@@ -218,7 +219,7 @@ export default function Editor({
       commit({ ...p, captions: p.captions.concat(copy) })
       setCaption(copy.id)
     } else if (shot) {
-      const copy = { ...shot, id: uid() }
+      const copy = { ...shot, id: uid(), ...(shot.panelId ? { panelId: uid() } : {}) }
       insert(
         copy,
         p.captions.filter((a) => a.shotId === shot.id).map((a) => ({ ...a, id: uid(), shotId: copy.id })),
@@ -264,7 +265,7 @@ export default function Editor({
     pick(p.shots[from])
   }
   useEffect(() => {
-    if (locked || addingPass) return
+    if (locked || addingPass || importingEdition) return
     function hot(e: KeyboardEvent) {
       if (
         e.isComposing ||
@@ -288,7 +289,7 @@ export default function Editor({
       } else if (k === 'delete' || k === 'backspace') remove()
       else if (k === 'arrowright' && index < p.shots.length - 1) pick(p.shots[index + 1])
       else if (k === 'arrowleft' && index > 0) pick(p.shots[index - 1])
-      else if (k === 'p' && shot) play(true, index)
+      else if (k === 'p' && shot && !e.repeat) play(!e.shiftKey, index)
       else if (k === 'b' && shot) setTool('translate')
       else if (k === '0') fit()
       else if (['v', 'h', 'f', 't'].includes(k))
@@ -311,6 +312,15 @@ export default function Editor({
     redo = t('Redo|重做|やり直す')
   return (
     <div className={'studio' + (collapsed ? ' collapsed' : '')} data-drawer={drawer || ''}>
+      {importingEdition && (
+        <EditionImport
+          project={p}
+          languages={available}
+          title={importLabel}
+          close={() => setImportingEdition(false)}
+          accept={(next, language) => append(language, next)}
+        />
+      )}
       {addingPass && (
         <Modal title={addLabel} close={() => adding(false)}>
           <p>
@@ -320,11 +330,30 @@ export default function Editor({
           </p>
           <div className="exports">
             {available.map((l) => (
-              <button key={l} onClick={() => append(l)}>
+              <button
+                key={l}
+                onClick={() => {
+                  try {
+                    append(l)
+                  } catch (err) {
+                    adding(false)
+                    report(err)
+                  }
+                }}
+              >
                 <Languages />
                 {l === 'zh' ? t('Chinese|中文|中国語') : t('English|英文|英語')}
               </button>
             ))}
+            <button
+              onClick={() => {
+                adding(false)
+                setImportingEdition(true)
+              }}
+            >
+              <Images />
+              {importLabel}
+            </button>
           </div>
         </Modal>
       )}
@@ -369,7 +398,13 @@ export default function Editor({
             <kbd>Ctrl S</kbd>
           </button>
           <hr />
-          {!!available.length && p.shots.some((s) => !s.reading || s.reading === 'ja') && (
+          {canAdd && (
+            <button onClick={() => setImportingEdition(true)}>
+              <Images />
+              {importLabel}
+            </button>
+          )}
+          {canAdd && (
             <button onClick={() => adding(true)}>
               <Languages />
               {addLabel}
@@ -414,16 +449,7 @@ export default function Editor({
           <BookOpen />
         </a>
         <i />
-        <button
-          className="outline present"
-          data-testid="present"
-          disabled={!p.shots.length}
-          onClick={() => play(false)}
-          title={t('Present manually|手动演示|手動でプレゼン')}
-        >
-          <Presentation />
-          <span>{t('Present|演示|プレゼン')}</span>
-        </button>
+        <Present shots={p.shots} index={index} play={play} />
         <IconButton className="primary" label={exp} onClick={exportFile}>
           <Download />
           <span>{exp}</span>
@@ -628,7 +654,7 @@ export default function Editor({
         p={p}
         index={index}
         pick={(i) => pick(p.shots[i])}
-        play={() => play(true)}
+        play={() => play(true, index)}
         add={() => addShot()}
         ratio={(r) => commit(changeRatio(p, r))}
         move={move}

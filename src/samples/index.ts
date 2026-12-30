@@ -56,6 +56,22 @@ function missingLine(shot: Shot, reading: Reading, scale: number): Caption {
   }
 }
 
+// The guide's two-shot exercise reuses the existing note and the unlettered
+// edition fallback. Keep the three complete chapters unchanged.
+export function revealExample(language: 'zh' | 'en'): Project {
+  const book = demo('yuruyuri-24', 'ja-only')
+  const pages = book.pages.slice(-2)
+  const shots = book.shots.filter((s) => pages.some((pg) => pg.id === s.pageId))
+  const note = missingLine(shots[0], language, pages[0].width / 720)
+  return {
+    ...book,
+    name: 'yuruyuri-24 · JA → ' + language.toUpperCase(),
+    pages,
+    shots: [{ ...shots[0], transition: 'cut', move: 0, hold: 5.5 }, shots[1]],
+    captions: [{ ...note, reveal: true, delay: 1.4, effect: 'fade', duration: 0.35 }],
+  }
+}
+
 export function demo(id: SampleId = 'gochiusa-14', mode: Mode = 'all'): Project {
   const { chapter, ratio } = samples.find((s) => s.id === id)!
   const pages: Page[] = [],

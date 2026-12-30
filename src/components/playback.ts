@@ -61,6 +61,22 @@ export function goTo(plan: Plan, target: number): Playhead {
   return { index, time: plan.starts[index] ?? 0, running: true }
 }
 
+// A direct destination starts on its own artwork. Only automatic previews
+// within the same page and language need the incoming camera movement.
+export function startAt(plan: Plan, target: number, preview = false): Playhead {
+  const head = goTo(plan, target)
+  const { index, time } = head
+  const shot = plan.project.shots[index]
+  const previous = plan.project.shots[index - 1]
+  if (!previous || !shot) return head
+  if (preview && plan.auto && previous.pageId === shot.pageId && previous.reading === shot.reading)
+    return head
+  const start = Math.round((time + moveDuration(plan.project, index)) * 1e6) / 1e6
+  const end = endOf(plan, index)
+  if (plan.auto && start >= end && end > time) return { ...head, time: end - 1e-6 }
+  return { index, time: Math.min(start, end), running: plan.auto || start < end }
+}
+
 // Match movement and hold separately. Moving to a language is not a seek to
 // its opening frame, and a manual presenter can stay on the settled panel.
 export function switchReading(plan: Plan, head: Playhead, target: number): Playhead {
@@ -121,7 +137,12 @@ export function togglePlay(plan: Plan, head: Playhead): Playhead {
 
 export function changeMode(from: Plan, to: Plan, head: Playhead): Playhead {
   const elapsed = head.time - from.starts[head.index]
-  const time = Math.min(to.starts[head.index] + elapsed, endOf(to, head.index))
-  if (to.auto && time >= to.total) return goTo(to, 0)
-  return seek(to, time, to.auto || head.running)
+  const time = Math.min(Math.round((to.starts[head.index] + elapsed) * 1e6) / 1e6, endOf(to, head.index))
+  // A manual hold sits on the next automatic shot's exact time boundary.
+  // Replay the selected shot's hold instead of silently advancing or looping.
+  if (to.auto && time >= endOf(to, head.index)) {
+    const hold = startAt(to, head.index)
+    return { ...hold, running: head.running || head.time >= endOf(from, head.index) }
+  }
+  return { index: head.index, time, running: head.running }
 }
