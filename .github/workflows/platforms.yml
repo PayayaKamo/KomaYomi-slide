@@ -11,12 +11,12 @@ permissions:
 jobs:
   browser:
     name: ${{ matrix.os }} / ${{ matrix.browser }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-26-intel
             browser: webkit
           - os: windows-latest
             browser: msedge
