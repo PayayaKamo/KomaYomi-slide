@@ -1,5 +1,48 @@
 import { expect, test } from '@playwright/test'
 
+test('switching languages keeps the current panel in the editor and restarts the reading in the player', async ({
+  page,
+}) => {
+  await page.goto('./?lang=en')
+  const stage = page.locator('.ky-stage')
+  const editorSwitch = page.locator('.boardTitle .readingSwitch')
+  const clips = page.getByTestId('clip')
+  const readings = [
+    { language: 'ZH', offset: 61, text: /童话/ },
+    { language: 'EN', offset: 122, text: /fairy tale/i },
+    { language: 'JA', offset: 0, text: null },
+  ]
+  await expect(page.locator('.pageItem')).toHaveCount(8)
+  await clips.nth(1).click()
+  await expect(stage.locator('.ky-caption__hit')).toHaveCount(0)
+  for (const { language, offset, text } of readings) {
+    const button = editorSwitch.getByRole('button', { name: language, exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(clips.nth(offset + 1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(clips.nth(offset + 1)).toHaveAttribute('title', language + ' · 01.2')
+    await expect(stage.locator('.ky-frame')).toHaveCount(5)
+    if (text) await expect(stage.getByRole('button', { name: text })).toBeVisible()
+    else await expect(stage.locator('.ky-caption__hit')).toHaveCount(0)
+  }
+
+  await page.getByTestId('present').click()
+  const player = page.getByTestId('player')
+  await expect(player.getByRole('slider')).toBeVisible()
+  await expect(player).toHaveAttribute('data-shot', '1')
+  await page.keyboard.press('ArrowRight')
+  await expect(player).toHaveAttribute('data-shot', '2')
+  for (const { language, offset } of readings) {
+    const button = player.getByRole('button', { name: language, exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(player).toHaveAttribute('data-shot', String(offset + 1))
+    await expect(player.locator('canvas')).toHaveAttribute('aria-label', language + ' · 01.1')
+    await page.keyboard.press('ArrowRight')
+    await expect(player).toHaveAttribute('data-shot', String(offset + 2))
+  }
+})
+
 test('automatic preview can pause, scrub, seek to the end and return to editing', async ({ page }) => {
   await page.goto('./')
   await page.getByTestId('play').click()

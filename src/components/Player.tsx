@@ -20,6 +20,7 @@ import { formatFileError, SlideFileError } from '../core/fileErrors'
 import { loadImages, renderFrame, renderHeldShot } from '../core/render'
 import { aspect, type Project } from '../core/types'
 import { changeMode, endOf, goTo, planFor, seek, tick, togglePlay } from './playback'
+import { ReadingSwitch } from './Samples'
 import './Player.css'
 
 type PlayerProps = {
@@ -436,6 +437,15 @@ export default function Player({ project, lang = 'en', startIndex, autoplay, onC
             </span>
           )}
         </div>
+        <ReadingSwitch
+          shots={project.shots}
+          index={head.index}
+          restart
+          pick={(i) => {
+            wake()
+            setHead(goTo(plan, i))
+          }}
+        />
         {onEdit && (
           <button type="button" onClick={onEdit} className="ky-player__edit">
             <PencilLine size={15} />

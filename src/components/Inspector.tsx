@@ -178,6 +178,37 @@ export default function Inspector({
               <NumberBox label="X" value={c.x} update={(x) => a({ x })} />
               <NumberBox label="Y" value={c.y} update={(y) => a({ y })} />
             </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!c.box}
+                onChange={(e) =>
+                  a({
+                    box: e.target.checked ? { width: c.size * 3, height: c.size * 6 } : undefined,
+                    fixed: false,
+                  })
+                }
+              />
+              {t('Mask original text|遮住原文|原文を隠す')}
+            </label>
+            {c.box && (
+              <div className="pair">
+                <NumberBox
+                  label="W"
+                  value={c.box.width}
+                  min={1}
+                  max={65536}
+                  update={(width) => a({ box: { ...c.box!, width } })}
+                />
+                <NumberBox
+                  label="H"
+                  value={c.box.height}
+                  min={1}
+                  max={65536}
+                  update={(height) => a({ box: { ...c.box!, height } })}
+                />
+              </div>
+            )}
           </section>
           <section>
             <h3>{t('Animation|文字动画|アニメーション')}</h3>
@@ -191,7 +222,7 @@ export default function Inspector({
                 {shot && <option value={shot.id}>{t('Shot |镜头 |カット ') + num(index + 1)}</option>}
               </Select>
             </label>
-            {c.shotId && (
+            {c.shotId && !c.box && (
               <label className="check">
                 <input type="checkbox" checked={!!c.fixed} onChange={(e) => a({ fixed: e.target.checked })} />
                 {t('Pin to screen|固定在屏幕上|画面に固定')}

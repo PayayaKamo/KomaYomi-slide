@@ -52,10 +52,14 @@ For this example, include a 1600 × 900 PNG at `images/0001.png`. A full-page vi
 | `curve` | Optional number from −100 to 100. For a move on one page, this offsets the quadratic control point from the midpoint perpendicular to the direction of travel, in percent of travel distance. Zero gives a straight line. |
 | `transition`, `easing` | Choose `move`, `fade` or `cut` and `smooth`, `linear`, `in` or `out`. |
 | Caption `x`, `y`, `size` | Center and font size in original image pixels. A line break starts a new column for vertical text. |
+| Shot `reading` | Optional language tag for a reading of a page, one of `ja`, `zh`, `en`. Playback still follows array order. Multiple readings can reference one page image. |
+| Caption `box` | Optional rectangle such as `{"width":120,"height":240}` centered at `x`, `y`. Both dimensions are in original image pixels, from 0.01 to 65536. Text scales down to fit. A solid background covers the rectangle before the entrance animation. |
 | `fixed` | Optional boolean. By default, text follows the artwork. For a shot layer, `true` uses the final frame to project the text throughout the move, keeping its screen position and size stable. Ignored when `shotId` is `null`. |
 | `shotId` | A shot on the same page, or `null` for a layer covering the page's consecutive shots. |
 | `effect`, `delay`, `duration` | Choose `none`, `fade`, `rise` or `type`. Timing in seconds starts with the incoming shot transition, or the start of the page sequence for page layers. |
 | `font`, `color`, `background` | Use `serif` or `sans` and six-digit hexadecimal colors. Background also accepts `transparent`. Fonts come from the viewing device. |
+
+A boxed, unpinned caption tied to a shot with a `reading` tag covers its rectangle in all shots on the same page with the same tag. The background is visible before the assigned shot, the animation follows that shot’s clock and the finished text stays visible afterward. This also holds when seeking. Without a language tag, a shot caption is limited to its shot. A page layer with `shotId: null` is shared by all languages.
 
 ## Limits and recovery
 

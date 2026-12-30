@@ -12,28 +12,45 @@ try {
   await page.locator('.clip.selected').waitFor()
   await page.evaluate(async () => {
     await document.fonts.ready
-    await Promise.all([...document.images].map((img) => img.decode()))
+    await Promise.all(
+      [...document.images]
+        .filter((img) => {
+          const box = img.getBoundingClientRect()
+          return box.width && box.x < innerWidth && box.y < innerHeight && box.right > 0 && box.bottom > 0
+        })
+        .map((img) => {
+          img.loading = 'eager'
+          return img.decode()
+        }),
+    )
   })
   await mkdir('examples', { recursive: true })
   await mkdir('docs/images', { recursive: true })
   const screenshot = await page.screenshot()
   await sharp(screenshot).webp({ quality: 93 }).toFile('docs/images/editor.webp')
-  for (const choice of ['Slide project', 'KomaYomi Reader', 'Video']) {
-    await page.getByRole('button', { name: 'Export', exact: true }).click()
-    const dialog = page.getByRole('dialog')
-    const download = page.waitForEvent('download', { timeout: 180000 })
-    await dialog.getByRole('button', { name: new RegExp(choice) }).click()
-    if (choice !== 'Slide project') await dialog.getByRole('button', { name: /^Export/ }).click()
+  await page.goto(root + '?view=player')
+  const rows = page.locator('.sampleRow')
+  await rows.nth(2).waitFor()
+  for (const row of await rows.all()) {
+    const download = page.waitForEvent('download')
+    await row.locator('.sampleDownload').click()
     const asset = await download
     const file = 'examples/' + asset.suggestedFilename()
     await asset.saveAs(file)
-    console.log('Created ' + file)
-    await dialog.waitFor({ state: 'detached' })
+    // Re-open each portable archive and play every language on the imported assets.
+    await page.getByTestId('project-file').setInputFiles(file)
+    const player = page.getByTestId('player')
+    await player.locator('input[type=range]').waitFor()
+    for (const language of ['ZH', 'EN', 'JA']) {
+      const button = player.getByRole('button', { name: language, exact: true })
+      await button.click()
+      await player.locator('canvas[aria-label^="' + language + ' · 01.1"]').waitFor()
+      await page.waitForTimeout(950)
+    }
+    await page.keyboard.press('Escape')
+    await player.waitFor({ state: 'detached' })
+    console.log('Verified ' + file)
   }
-  await page.goto(root + '?view=player')
-  await page.getByTestId('project-file').setInputFiles('examples/The Summer Train.kys')
-  await page.getByTestId('player').waitFor()
-  await page.getByTestId('player').locator('canvas').waitFor()
 } finally {
   await browser.close()
   await server.close()

@@ -4,19 +4,32 @@
 
 把漫画编排成可以逐镜讲解的演示，或导出成阅读视频。你可以在原图上框出人物、对白和细节，安排镜头移动的顺序，让竖排译文在移动途中逐字出现。
 
-![《The Summer Train》示例的镜头轨迹、日文竖排字幕、属性和六个分镜](docs/images/editor.webp)
+![KomaYomi Slide 编辑器中的漫画原页、镜头框和分镜序列](docs/images/editor.webp)
 
-## 先试一次
+## 选一话开始播放
 
-1. 首次打开会看到 18 秒的《The Summer Train》。点击画布下方的播放按钮。已有草稿时，先保存工程，再通过工程名旁的菜单打开示例。
-2. 选中镜头 02，拖动画框的角点，更改取景范围。调整**路径弯曲**，按 **P** 从当前镜头预览。
-3. 双击日文文字，按回车在左侧另起一列。勾选**固定在屏幕上**，镜头移动时字幕的位置和大小就能保持不变。
-4. 选择**演示**。每镜的文字动画结束后画面会定格，点击、按键或滑动继续。
+镜头先按阅读顺序走完日文原版。每切换一种译文，镜头都会回到开头，先遮住气泡里的原文，再随着移动逐格显示竖排简体中文或横排英文。点击表中的链接即可播放。
+
+| 示例 | 话数 | 页数 | 三语连播 | 日中对照 | 日英对照 |
+| --- | --- | --- | --- | --- | --- |
+| `gochiusa-14` | 172 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=zh) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=zh&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=zh&read=en) |
+| `oomuroke-08` | 106 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=zh) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=zh&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=zh&read=en) |
+| `yuruyuri-24` | 199 | 14 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=zh) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=zh&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=zh&read=en) |
+
+要下载演示工程，请打开[网页播放器](https://payayakamo.github.io/KomaYomi-slide/?view=player&lang=zh)，先选好**阅读顺序**，再点击对应章节旁的 **.kys** 下载图标。保存的工程只包含选定的轮次。
+
+1. 首次进入编辑器时会打开 `gochiusa-14`。已有草稿时，请先保存为 `.kys`，再从工程名旁的菜单选择**打开示例**，切换章节。
+2. 选一个有对白的分格。在编辑器中点击 **JA**、**ZH** 或 **EN**，可以对照同一格的原文和译文。日文印在原图上，译文可以双击修改。
+3. 拖动镜头框的角点，按 **P** 从当前镜头预览。在播放器里点击语言按钮，会跳回该语言的**第一镜**。
+4. 选择**演示**，每个镜头结束时停下来讲解。点击、按键或滑动继续。
+
+[示例来源与局限](docs/artwork.zh-CN.md)介绍了漫画署名、译文和示例工程的制作方法。
 
 ## 制作与分享
 
 - 导入多张图片、ZIP 或 CBZ，也能粘贴图片。每页会自动生成全页镜头。框选细节后，拖动分镜缩略图调整顺序。
 - 设置画面比例、位置、曲线、缓动、移动和停留时间。同页可平移和缩放，跨页可以淡化或直接切换。
+- 在工程菜单中选择**添加语言轮次**，复用日文镜头制作中文或英文演示。勾选**遮住原文**，让气泡先留白，再依次出现译文。
 - 译文由作者输入或从阅读笔记导入。支持横排、从右向左分列的竖排、底色、透明描边、淡入、上浮和逐字显示。
 - 在播放器拖动进度条、调整速度或切换手动和自动模式。预览与导出共用渲染器。
 
@@ -34,10 +47,10 @@ Slide 根据压缩包内容识别两种格式。导入含图 `.mnproj` 时可选
 
 文件在浏览器本地处理。正式站点首次加载后会缓存应用、文档和示例，可在同一浏览器离线打开。每个浏览器配置在本站只保留一份本地草稿，清理站点数据可能使其消失。**请定期下载 .kys 备份。** 播放器打开文件时不会替换草稿，确认进入编辑后才会替换。
 
-分享链接只打开播放器。工程文件包含取景框外的原图，需要限制观看范围时请分享视频。
+分享个人工程时，请把 `.kys` 和播放器链接一起发送。工程文件包含取景框外的原图，需要限制观看范围时请分享视频。
 
 ## 文档与开发
 
 [快速上手和快捷键](docs/guide.zh-CN.md) · [演示与视频](docs/playback.zh-CN.md) · [阅读器互通](docs/reader.zh-CN.md) · [工程格式及限制](docs/format.zh-CN.md)
 
-使用 Node.js 24 或更新版本。在项目根目录运行 `npm ci`、`npm run dev`。执行 `npm test` 和 `npm run e2e` 运行单元测试及浏览器测试。执行 `npm run build`、`npm run preview` 检查正式构建。运行 `npm run sample` 可在 `examples/` 生成三种示例文件。目录与部署方式见[英文开发说明](README.md#develop-locally)。
+使用 Node.js 24 或更新版本。在项目根目录运行 `npm ci`、`npm run dev`。执行 `npm test` 和 `npm run e2e` 运行单元测试及浏览器测试。执行 `npm run build`、`npm run preview` 检查正式构建。运行 `npm run sample` 会更新 `docs/images/editor.webp`，并在 `examples/` 为每话生成一个 `.kys` 工程。目录与部署方式见[英文开发说明](README.md#develop-locally)。

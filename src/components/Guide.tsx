@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpenText,
+  LibraryBig,
   ChevronRight,
   Clapperboard,
   FileBox,
@@ -21,12 +22,13 @@ import './Guide.css'
 
 const chapters = [
   { key: 'guide', title: 'Getting started|快速上手|はじめに', icon: Rocket },
+  { key: 'artwork', title: 'Sample projects|演示工程|サンプルプロジェクト', icon: LibraryBig },
   { key: 'playback', title: 'Playback & video|播放与视频|再生と動画', icon: Clapperboard },
   { key: 'reader', title: 'KomaYomi Reader|阅读器互通|リーダーとの連携', icon: BookOpenText },
   { key: 'format', title: 'Project files|工程文件|プロジェクト形式', icon: FileBox },
 ] as const
 type Chapter = (typeof chapters)[number]['key']
-const docs = import.meta.glob<string>('../../docs/{guide,playback,reader,format}*.md', {
+const docs = import.meta.glob<string>('../../docs/{guide,artwork,playback,reader,format}*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -45,9 +47,13 @@ const anchors = (key: Chapter, lang: Lang) =>
 // Canonical anchors stay stable when switching languages. Markdown links in
 // the repository can still refer to translated headings using GitHub anchors.
 function hrefFor(path: string, lang: Lang) {
-  if (path === '../src/core/types.ts')
-    return 'https://github.com/PayayaKamo/KomaYomi-slide/blob/main/src/core/types.ts'
-  const m = path.match(/^(guide|playback|reader|format)(?:\.(ja|zh-CN))?\.md(?:#(.+))?$/)
+  if (path.startsWith('../')) {
+    const kind = path === '../public/demo' || path === '../src/samples' ? 'tree' : 'blob'
+    return 'https://github.com/PayayaKamo/KomaYomi-slide/' + kind + '/main/' + path.slice(3)
+  }
+  if (path.startsWith('https://payayakamo.github.io/KomaYomi-slide/?view=player'))
+    return './' + new URL(path).search
+  const m = path.match(/^(guide|artwork|playback|reader|format)(?:\.(ja|zh-CN))?\.md(?:#(.+))?$/)
   if (!m) return path
   const key = m[1] as Chapter
   const other = m[2] === 'ja' ? 'ja' : m[2] === 'zh-CN' ? 'zh' : 'en'
@@ -287,7 +293,14 @@ export default function Guide({ setLang }: { setLang: (lang: Lang) => void }) {
             </div>
             <h1>{page.title}</h1>
             <p className="ky-guide-lead" dangerouslySetInnerHTML={{ __html: page.lead }} />
-            {page.key === 'guide' && <img className="ky-guide-hero" src="./demo/2.webp" alt="" />}
+            {page.key === 'guide' && (
+              <img
+                className="ky-guide-hero"
+                src="./demo/1.webp"
+                style={{ objectPosition: '50% 74%' }}
+                alt=""
+              />
+            )}
             <article dangerouslySetInnerHTML={{ __html: page.content }} />
             <footer>
               {index > 0 && (

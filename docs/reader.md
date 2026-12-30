@@ -6,6 +6,8 @@ Keep the original reader project and a **`.kys` copy** for editing the presentat
 
 ## From the reader into Slide
 
+The sample chapters reuse each Japanese image across several readings. A normal reader import creates a single camera sequence for the selected image language. To keep language switching, bubble masks and timed reveals, save the Slide version as `.kys`. Exporting to the reader can produce several panels for the same area if the camera visits it several times.
+
 1. In KomaYomi, export a **packaged** `.mnproj` including images. For a reference project, relink the missing files in the reader first. Slide cannot read paths on another device.
 2. Open the file in Slide. Select one artwork language. Only pages available in that edition are imported. Hidden chapters and excluded pages are skipped.
 3. Enable translation notes if you want editable text overlays. Review their placement before sharing. Save a `.kys` copy after adjusting the timeline.

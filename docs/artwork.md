@@ -1,15 +1,39 @@
-# Demo artwork
+# Sample chapters and artwork
 
-The three original sample illustrations in [public/demo](../public/demo) were created with the built-in OpenAI image generation tool. WebP copies are included with the editor. All dialogue in the sample project is editable. These are the generation prompts.
+[简体中文](artwork.zh-CN.md) · [日本語](artwork.ja.md) · [Play a chapter](../README.md#play-a-chapter)
 
-## 1.webp
+The three samples use Japanese pages and panel data from the KomaYomi reader archive `demo-project.mnproj`. The source editions share one set of camera positions with the Chinese and English readings. Each translated line is a separate editable caption.
 
-Use case: illustration-story. Asset type: actual original manga artwork for an editable camera demonstration. Create a landscape 3:2, beautiful black and white Japanese slice-of-life manga double-page spread. Full bleed flat scan of the art with exactly THREE rectangular panels and slim uniform white gutters. The dominant LEFT 55% of this canvas is a SINGLE TALL PANEL featuring a striking close-up profile of an original Japanese young adult woman on a seaside train station platform, gazing to the right and up, windswept short black bob hair flying in the breeze, white shirt, shoulder strap, large luminous expressive eyes. Behind her, detailed fluffy summer clouds and ocean sparkles, power lines, coastal railings; serene and wistful. Her face in the upper half and framed by dark hair, shoulder in the lower half. On the RIGHT 45% of this canvas, two equal panels stacked vertically: top right panel, a wide shot of a Japanese commuter train on tracks curving beside a glittering summer ocean and the village high up the coast, spectacular clouds above. Lower right panel, a close-up of a hand holding a little paper train ticket against blurry tracks. Highly skilled traditional dip pen inks, fine expressive varied line weights, large areas of deep black, precise fine gray screentone and hatching, white highlights and bright midday sun. This is finished manga, immersive, lyrical, subtle wind. NO lettering, NO speech bubbles, NO text, NO margins or paper mockup, NO panel numbers, NO watermark or signature.
+| Sample | Work | Creator | Chapter | Pages | Shots per reading |
+| --- | --- | --- | --- | --- | --- |
+| `gochiusa-14` | ご注文はうさぎですか？ | Koi | 172 | 8 | 61 |
+| `oomuroke-08` | 大室家 | なもり (Namori) | 106 | 8 | 37 |
+| `yuruyuri-24` | ゆるゆり | なもり (Namori) | 199 | 14 | 56 |
 
-## 2.webp
+The manga belongs to its respective creators and rights holders. The translations are unofficial examples prepared for this demonstration. No permission to reuse or redistribute the artwork is granted here. Use material you have permission to share when publishing a project, a recording or a fork.
 
-Use case: illustration-story. Asset type: original Japanese manga, full bleed black and white illustration, landscape 3:2. A lovely cinematic wide-angle establishing shot inside a vintage rural coastal Japanese commuter train, from the aisle looking through big windows at sparkling ocean and spectacular clouds, a few overhead strap hangers. An original young adult woman with a short windblown black bob haircut and white shirt sits on the bench seat near the right side of the frame with a small dark travel bag on her lap, looking pensively left out the window, a few strands of hair float in the wind. Strong foreground black shapes. A single image, no divisions. Traditional professional Japanese slice of life manga ink, meticulous fine pen details and skillfully applied fine gray screentone, lyrical, pure white sunlit areas, fine highlights on dark hair and ocean. NO lettering, no dialogue bubbles, NO text, no border, no signature, no watermark.
+## What to check during playback
 
-## 3.webp
+- **Japanese** shows the original lettering. The camera follows the chapter in reading order. In `yuruyuri-24`, page 2 follows the three rows separately and page 6 keeps the bottom row together.
+- **Chinese and English** return to the first panel. The renderer covers marked lettering with solid rectangles. Text appears as each camera move begins, then stays on the page. Chinese dialogue usually runs vertically and English runs horizontally.
+- **Solid backgrounds** work best in plain bubbles. They can hide a small part of a background or leave an edge of the old lettering visible. Some stylized effects, credits and logos remain in the artwork. Check small text on the target device. Shorten a line or adjust the mask if needed.
 
-Use case: illustration-story. Asset type: original Japanese manga, full bleed black and white illustration, landscape 3:2. A coastal Japanese town on a summer day, cinematic wide shot looking down a steep narrow sloping street between intricate traditional shops, telegraph poles and power lines, descending steps leading down to a background of sparkling sea, grand billowing clouds dwarf the town. A small figure, a young adult woman with a short dark bob haircut in a white shirt and long dark skirt, a black shoulder bag, walks away from the viewer downhill towards the ocean, wind in her hair. A cat sits at lower left on a stone wall. Calm, nostalgic. Traditional professional Japanese slice of life manga, complex crisp black ink linework, finely drawn architecture, skillfully applied delicate gray screentone, pure whites, beautifully detailed, deep patches of solid black shadows. Single panel, NO lettering, no text, no dialogue, no speech bubbles, no border, no watermark, no signature.
+For group reading, choose the languages under **Reading order** before opening a chapter. See [playback controls](playback.md#read-a-chapter-together).
+
+## Rebuild the samples
+
+A normal build uses the existing WebP files in [public/demo](../public/demo) and prepared data in [src/samples](../src/samples). To regenerate the Japanese pages and camera positions, supply the matching reader archive locally. The following commands assume sibling `KomaYomi` and `KomaYomi-slide` directories. Run them from the Slide repository.
+
+```sh
+npm ci
+node scripts/prepare-samples.mjs ../KomaYomi/resources/demo-project.mnproj
+npm run sample
+```
+
+The preparation script rewrites 30 WebP files and `src/samples/panels.json`. Each volume’s separate JSON file holds one array per page and one entry per translation in reading order. Rebuilding the pages preserves these entries. Each entry has the form `[x, y, width, height, zh, en, paper?, ink?, margin?]`.
+
+- Coordinates start at the upper-left corner on a grid 720 units wide. Multiply by the image width divided by 720 to get source pixels. The project stores the resulting rectangle **center** in the caption’s `x` and `y`.
+- `paper` and `ink` accept hexadecimal colors. A margin note with `margin` set to `true` does not expand the camera frame.
+- [The sample builder](../src/samples/index.ts) assigns entries to panels by overlap and distance. After changing the source or a panel boundary, verify the target shot and the text in both languages.
+
+`npm run sample` builds the site, captures `docs/images/editor.webp` and saves three editable `.kys` projects under `examples/`. It uses the installed Chrome browser. See the [development instructions](../README.md#develop-locally) for prerequisites.

@@ -14,6 +14,12 @@ The editor takes two cues from presentation software. [Freeform scenes](https://
 - `src/core/captions.ts` measures complete lines before animating. Typewriter reveals do not move previous glyphs. Vertical writing includes rotated marks, small kana and compact two-digit cells. System fonts can differ across devices.
 - `src/components/playback.ts` constructs a separate manual playback plan. It can extend the pause until a caption completes without changing the authored video. `Player.tsx` holds the exact final frame at a manual boundary.
 
+## Multilingual readings
+
+The [sample builder](../src/samples/index.ts) produces the same version 1 project that an author edits. Each pass uses a distinct set of shots pointing to the same image assets. The optional `reading` field selects the language. Array order remains the playback order. The editor locates the corresponding shot by page and ordinal within that language. The player seeks to the first shot of the selected language.
+
+A shot caption with a `box` can hide original lettering across all shots on the same page in that reading. The renderer compares the owning shot’s index with the current index. A future caption paints the background alone, the current caption follows its animation clock and a past caption paints the complete line. This keeps page masks consistent when seeking, replaying or exporting video. Ordinary page layers remain visible across languages. See [sample preparation](artwork.md#rebuild-the-samples) for source coordinates and credits.
+
 ## Video
 
 The preferred encoder uses WebCodecs and the [Mediabunny canvas source](https://github.com/Vanilagy/mediabunny/blob/main/docs/guide/writing-media-files.md). The encoder chunk loads on demand. `src/core/encode.ts` submits the frames at explicit 30 fps timestamps. The real-time fallback in `video.ts` uses canvas capture and MediaRecorder. Both paths honor cancellation. Browser codec availability determines the container and whether recording is possible.
@@ -29,6 +35,6 @@ During export the browser holds the output in memory. For a large chapter, start
 
 ## Validation
 
-Run `npm test`, `npm run build` and `npm run e2e`. The browser tests include touch editing and viewport rotation, Japanese text, a stale-tab write conflict, the two archive formats, a corrupt import, player controls, decoded video pixels, offline reopening and an update with another tab open. `npm run sample` exercises the production download UI with the sample illustrations.
+Run `npm test`, `npm run build` and `npm run e2e`. The browser tests include touch editing and viewport rotation, Japanese text, a stale-tab write conflict, the two archive formats, a corrupt import, player controls, decoded video pixels, offline reopening and an update with another tab open. `npm run sample` exercises the production download UI for each of the three multilingual chapters.
 
 Browser emulation is useful for layout and API differences. A release check on a target phone should also cover selecting a document from its file manager, saving a download, screen rotation, backgrounding during playback and the installed app’s offline launch.

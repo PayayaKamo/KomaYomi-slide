@@ -82,6 +82,30 @@ function setCamera(ctx: Context, camera: Camera, ratio: number) {
   ctx.setTransform(sx, 0, 0, sy, -camera.x * sx, -camera.y * sy)
 }
 
+// Match each mask to its reveal time. Seeking, rewinding and exporting do not
+// depend on which shots the viewer has already watched.
+export function pageLayers(p: Project, shot: Shot) {
+  const order = new Map(p.shots.map((s, i) => [s.id, i]))
+  const index = order.get(shot.id)!
+  return p.captions.flatMap((c) => {
+    if (c.pageId !== shot.pageId) return []
+    if (!c.shotId || c.shotId === shot.id) return [{ caption: c, offset: 0 }]
+    if (!c.box || c.fixed || !shot.reading) return []
+    const owner = order.get(c.shotId)
+    return owner !== undefined && p.shots[owner].reading === shot.reading
+      ? [{ caption: c, offset: owner - index }]
+      : []
+  })
+}
+const cache = new WeakMap<Project, Map<Shot, ReturnType<typeof pageLayers>>>()
+function layersAt(p: Project, shot: Shot) {
+  let entries = cache.get(p)
+  if (!entries) cache.set(p, (entries = new Map()))
+  let layers = entries.get(shot)
+  if (!layers) entries.set(shot, (layers = pageLayers(p, shot)))
+  return layers
+}
+
 function paint(ctx: Context, p: Project, images: Images, index: number, camera: Camera, elapsed: number) {
   const { width, height } = ctx.canvas
   const shot = p.shots[index]
@@ -97,17 +121,15 @@ function paint(ctx: Context, p: Project, images: Images, index: number, camera: 
   ctx.imageSmoothingQuality = 'high'
   if (image) ctx.drawImage(image, 0, 0)
   const pageTime = pageElapsed(p, index, elapsed)
-  for (const c of p.captions) {
-    if (c.pageId === shot.pageId && (c.shotId === null || c.shotId === shot.id)) {
-      // Switch in place to preserve layer order. A pinned caption always uses the
-      // target crop, even when the artwork is still moving toward it.
-      const frame = c.fixed && c.shotId !== null ? shot : camera
-      if (frame !== current) {
-        current = frame
-        setCamera(ctx, current, ratio)
-      }
-      drawCaption(ctx, c, c.shotId === null ? pageTime : elapsed)
+  for (const { caption: c, offset } of layersAt(p, shot)) {
+    // Switch in place to preserve layer order. A pinned caption always uses the
+    // target crop, even when the artwork is still moving toward it.
+    const frame = c.fixed && c.shotId !== null ? shot : camera
+    if (frame !== current) {
+      current = frame
+      setCamera(ctx, current, ratio)
     }
+    drawCaption(ctx, c, offset < 0 ? Infinity : offset > 0 ? -1 : c.shotId === null ? pageTime : elapsed)
   }
   ctx.restore()
 }

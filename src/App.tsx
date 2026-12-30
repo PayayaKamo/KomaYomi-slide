@@ -8,7 +8,6 @@ import {
   FileBox,
   Film,
   FolderOpen,
-  Play,
   SquarePen,
 } from 'lucide-react'
 import { context, initialLang, languageNames, langs, route, useLang, useT, type Lang } from './i18n'
@@ -23,6 +22,8 @@ import {
 } from './core/files'
 import { importReader, inspectProject, exportReader } from './core/reader'
 import { openArchive } from './core/archive'
+import { samples, readings, type Mode, type SampleId } from './samples'
+import { SamplePicker } from './components/Samples'
 import { blank, makeShot, demo } from './core/model'
 import { exportVideo } from './core/video'
 import { useWorkspace } from './core/workspace'
@@ -31,10 +32,14 @@ import Editor from './components/Editor'
 import Player from './components/Player'
 import { lazy, Suspense } from 'react'
 const Guide = lazy(() => import('./components/Guide'))
-const view = new URLSearchParams(location.search).get('view')
+const query = new URLSearchParams(location.search)
+const view = query.get('view')
+const selectedSample = view === 'player' ? samples.find((s) => s.id === query.get('demo')) : undefined
+const requestedMode = query.get('read') || 'all'
+const initialMode = Object.hasOwn(readings, requestedMode) ? (requestedMode as Mode) : 'all'
 type Dialog =
   | { kind: 'busy'; message: string }
-  | { kind: 'export' | 'video' | 'reader' | 'progress' | 'share' }
+  | { kind: 'samples' | 'export' | 'video' | 'reader' | 'progress' | 'share' }
   | { kind: 'error'; message: string }
   | { kind: 'confirm'; message: string; action: () => void }
   | { kind: 'rename'; name: string; submit: (v: string) => void }
@@ -70,15 +75,17 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const t = useT(),
     lang = useLang()
   const [viewer, setViewer] = useState(view === 'player')
-  const ws = useWorkspace(viewer)
+  const ws = useWorkspace(viewer, selectedSample?.id, initialMode)
   const { p } = ws
   const pages = useRef<HTMLInputElement>(null),
     projects = useRef<HTMLInputElement>(null)
   const [selection, setSelection] = useState<{ page?: string; shot?: string }>({
-    shot: view === 'player' ? undefined : 'shot1',
+    shot: p.shots[0]?.id,
   })
   const [dialog, show] = useState<Dialog>()
-  const [player, start] = useState<{ auto: boolean; index: number }>()
+  const [player, start] = useState<{ auto: boolean; index: number } | undefined>(
+    selectedSample ? { auto: true, index: 0 } : undefined,
+  )
   const [progress, update] = useState(0)
   const cancel = useRef<AbortController | null>(null)
   const [edition, choose] = useState('ja')
@@ -111,10 +118,30 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   }
   const select = (page?: string, shot?: string) => setSelection({ page, shot })
   function reset(sample: boolean) {
+    if (sample) show({ kind: 'samples' })
+    else replace(() => load(blank(t('Untitled|未命名|無題'))))
+  }
+  function openSample(id: SampleId, mode: Mode) {
     replace(() => {
-      ws.replace(sample ? demo() : blank(t('Untitled|未命名|無題')), sample)
-      select(undefined, sample ? 'shot1' : undefined)
+      if (viewer) {
+        const url = new URL(location.href)
+        url.searchParams.set('demo', id)
+        url.searchParams.set('read', mode)
+        history.replaceState(null, '', url)
+      }
+      load(demo(id, mode), true)
     })
+  }
+  async function downloadSample(id: SampleId, mode: Mode) {
+    show({ kind: 'busy', message: t('Preparing download…|正在打包…|書き出し中…') })
+    try {
+      const project = demo(id, mode)
+      const blob = await packProject(project)
+      downloadBlob(blob, project.name.replaceAll(' · ', '-') + '.kys')
+      close()
+    } catch (err) {
+      report(err)
+    }
   }
   function play(auto: boolean, index = 0) {
     start({ auto, index })
@@ -236,6 +263,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const enter = () => {
     const url = new URL(location.href)
     url.searchParams.delete('view')
+    url.searchParams.delete('demo')
+    url.searchParams.delete('read')
     history.replaceState(null, '', url)
     start(undefined)
     setViewer(false)
@@ -303,9 +332,6 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
             </a>
           </header>
           <div className="lobby">
-            <div className="cover">
-              <img src="./demo/2.webp" alt="" />
-            </div>
             <section>
               <h1>{t('Web player|网页播放器|ウェブプレーヤー')}</h1>
               <p>
@@ -317,15 +343,15 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
                 <FolderOpen />
                 {openLabel}
               </button>
-              <button className="outline" onClick={() => load(demo(), true)}>
-                <Play />
-                {t('Play sample|播放示例|サンプルを再生')}
-              </button>
               <a href={route('', lang)}>
                 <SquarePen />
                 {t('Open editor|进入编辑器|エディターを開く')}
               </a>
             </section>
+            <div className="shelf">
+              <h2>{t('Sample projects|演示工程|サンプルプロジェクト')}</h2>
+              <SamplePicker download={downloadSample} open={openSample} initial={initialMode} />
+            </div>
           </div>
         </div>
       ) : (
@@ -354,6 +380,11 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           autoplay={player.auto}
           onClose={(i) => {
             start(undefined)
+            if (viewer) {
+              const url = new URL(location.href)
+              url.searchParams.delete('demo')
+              history.replaceState(null, '', url)
+            }
             select(p.shots[i]?.pageId, p.shots[i]?.id)
           }}
           onEdit={
@@ -370,6 +401,11 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           <Download size={42} />
           {t('Drop files here|松开导入|ここにドロップ')}
         </div>
+      )}
+      {dialog?.kind === 'samples' && (
+        <Modal title={t('Sample projects|演示工程|サンプルプロジェクト')} close={close}>
+          <SamplePicker open={openSample} />
+        </Modal>
       )}
       {dialog?.kind === 'export' && (
         <Modal title={title} close={close}>

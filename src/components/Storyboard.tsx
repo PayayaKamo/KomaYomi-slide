@@ -1,3 +1,4 @@
+import { ReadingSwitch } from './Samples'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Film, Monitor, Play, Plus, Type } from 'lucide-react'
 import { aspect, type Project, type Ratio, type Shot, type Page } from '../core/types'
@@ -47,10 +48,13 @@ export default function Storyboard({ p, index, pick, play, add, ratio, move }: P
   return (
     <div className="board">
       <div className="boardBar">
-        <h2>
-          <Film />
-          {t('Storyboard|分镜序列|絵コンテ')} <span className="count">{p.shots.length}</span>
-        </h2>
+        <div className="boardTitle">
+          <h2>
+            <Film />
+            {t('Storyboard|分镜序列|絵コンテ')} <span className="count">{p.shots.length}</span>
+          </h2>
+          <ReadingSwitch shots={p.shots} index={index} pick={pick} />
+        </div>
         <div className="transport">
           <IconButton
             label={t('Previous shot|上个镜头|前のカット')}

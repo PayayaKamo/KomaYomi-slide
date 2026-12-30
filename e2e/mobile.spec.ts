@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const portrait = { width: 360, height: 780 }
 const landscape = { width: 780, height: 360 }
+const sampleClips = 61 * 3 // The default chapter has three readings of the same 61 panels.
 const button = (scope: Page | Locator, name: string) => scope.getByRole('button', { name, exact: true })
 
 test.use({
@@ -64,7 +65,7 @@ async function tapCenter(page: Page, element: Locator) {
 
 test('localized toolbars and the new project screen fit short and narrow displays', async ({ page }) => {
   await page.goto('./?lang=en')
-  await expect(page.getByTestId('clip')).toHaveCount(6)
+  await expect(page.getByTestId('clip')).toHaveCount(sampleClips)
   const screens = [
     { ...portrait, lang: 'en' },
     { ...landscape, lang: 'en' },
@@ -110,11 +111,12 @@ test('touch editing preserves the selected shot, vertical text and screen pin th
   const frame = stage.locator('.ky-frame.is-selected')
   const props = page.locator('.props')
   const clips = page.getByTestId('clip')
-  await expect(clips).toHaveCount(6)
+  await expect(clips).toHaveCount(sampleClips)
+  await expect(page.getByRole('combobox', { name: 'Aspect ratio' })).toHaveValue('4:3')
   await clips.first().tap()
   await button(page, 'Draw a shot (F)').tap()
   await tapCenter(page, stage)
-  await expect(clips).toHaveCount(7)
+  await expect(clips).toHaveCount(sampleClips + 1)
   await expect(clips.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Properties').tap()
   await expect(props).toBeVisible()
@@ -122,7 +124,7 @@ test('touch editing preserves the selected shot, vertical text and screen pin th
   const width = props.getByRole('spinbutton', { name: 'W', exact: true })
   await width.fill('640')
   await width.press('Enter')
-  await expect(props.getByRole('spinbutton', { name: 'H', exact: true })).toHaveValue('360')
+  await expect(props.getByRole('spinbutton', { name: 'H', exact: true })).toHaveValue('480')
   const curve = props.getByRole('slider')
   const box = (await curve.boundingBox())!
   await curve.tap({ position: { x: box.width * 0.8, y: box.height / 2 } })
@@ -152,11 +154,11 @@ test('touch editing preserves the selected shot, vertical text and screen pin th
   await button(page, 'Show pages').tap()
   await page.locator('.pageItem').nth(1).tap()
   await expect(page.locator('.pages')).toBeHidden()
-  await expect(stage.getByRole('img')).toHaveAttribute('alt', 'Window seat.webp')
+  await expect(stage.getByRole('img')).toHaveAttribute('alt', '02.webp')
   await expect(button(page, 'Reset zoom')).toHaveText('100%')
   await rotate(page, portrait)
   await clips.nth(1).tap()
-  await expect(stage.getByRole('img')).toHaveAttribute('alt', 'Platform.webp')
+  await expect(stage.getByRole('img')).toHaveAttribute('alt', '01.webp')
   await stage.getByRole('button', { name: /潮の香り/ }).tap()
   await button(page, 'Properties').tap()
   await expect(text).toHaveValue(words)
@@ -211,6 +213,6 @@ test('zooming, hiding camera paths and switching to portrait framing leave the e
   await reset.tap()
   await expect(reset).toHaveText('100%')
   await button(page, '显示路径').tap()
-  await expect(stage.locator('.ky-frame')).toHaveCount(3)
+  await expect(stage.locator('.ky-frame')).toHaveCount(5)
   await checkLayout(page)
 })

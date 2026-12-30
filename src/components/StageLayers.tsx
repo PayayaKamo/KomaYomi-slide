@@ -31,7 +31,9 @@ export function Frames({
   function screenFrame(frame: Pick<Shot, 'x' | 'y' | 'width'>) {
     return onStage({ ...frame, height: frame.width / ratio }, view)
   }
+  const reading = shots.find((s) => s.id === selected)?.reading
   const frames = shots.flatMap((shot, index) => {
+    if (shot.reading !== reading) return []
     if (shot.pageId !== pageId || (!showPath && shot.id !== selected)) return []
     return [{ shot, index, rect: screenFrame(shot) }]
   })

@@ -10,6 +10,7 @@ import {
   FolderOpen,
   Frame,
   Hand,
+  Languages,
   Images,
   Minus,
   MousePointer2,
@@ -28,14 +29,14 @@ import {
 } from 'lucide-react'
 import { useLang, useT, route } from '../i18n'
 import type { Lang } from '../i18n'
-import { changeRatio, makeCaption, makeShot, reframe, reorder } from '../core/model'
+import { addReading, changeRatio, makeCaption, makeShot, reframe, reorder } from '../core/model'
 import { aspect, uid, type Page, type Caption, type Shot, type Project } from '../core/types'
 import type { useWorkspace } from '../core/workspace'
 import Stage, { type StageTool } from './Stage'
 import Pages from './Pages'
 import Storyboard from './Storyboard'
 import Inspector from './Inspector'
-import { Brand, IconButton, Language, Menu } from './Common'
+import { Brand, IconButton, Language, Menu, Modal } from './Common'
 type Props = {
   ws: ReturnType<typeof useWorkspace>
   setLang: (l: Lang) => void
@@ -71,6 +72,15 @@ export default function Editor({
   const { p, travel } = ws
   const lang = useLang(),
     t = useT()
+  const [addingPass, adding] = useState(false)
+  const available = (['zh', 'en'] as const).filter((l) => !p.shots.some((s) => s.reading === l))
+  const addLabel = t('Add reading pass|添加语言轮次|言語を追加')
+  function append(language: 'zh' | 'en') {
+    adding(false)
+    const next = addReading(p, language)
+    commit(next)
+    pick(next.shots[p.shots.length])
+  }
   const [caption, setCaption] = useState<string>()
   const [zoom, setZoom] = useState(1)
   const [path, setPath] = useState(true)
@@ -132,7 +142,7 @@ export default function Editor({
       x = (page.width - width) / 2
       y = (page.height - width / aspect(p.ratio)) / 2
     }
-    insert(makeShot(page, p.ratio, { x, y, width }))
+    insert({ ...makeShot(page, p.ratio, { x, y, width }), reading: shot?.reading })
   }
   function editCaption(id: string) {
     setCaption(id)
@@ -154,6 +164,12 @@ export default function Editor({
       y ?? (shot ? shot.y + w / 2 / aspect(p.ratio) : page.height / 2),
       Math.min(w, page.width),
     )
+    if (shot?.reading && shot.reading !== 'ja') {
+      text.vertical = shot.reading === 'zh'
+      text.font = 'sans'
+      text.effect = 'type'
+      text.box = { width: text.size * (text.vertical ? 3 : 5), height: text.size * (text.vertical ? 6 : 4) }
+    }
     commit({ ...p, captions: p.captions.concat(text) })
     editCaption(text.id)
   }
@@ -202,7 +218,7 @@ export default function Editor({
     pick(p.shots[from])
   }
   useEffect(() => {
-    if (locked) return
+    if (locked || addingPass) return
     function hot(e: KeyboardEvent) {
       if (
         e.isComposing ||
@@ -247,6 +263,23 @@ export default function Editor({
     redo = t('Redo|重做|やり直す')
   return (
     <div className={'studio' + (collapsed ? ' collapsed' : '')} data-drawer={drawer || ''}>
+      {addingPass && (
+        <Modal title={addLabel} close={() => adding(false)}>
+          <p>
+            {t(
+              'Repeat the Japanese camera path at the end. Place text on the new shots to cover dialogue and reveal your translation.|把日文镜头路径复制到末尾。在新镜头里添加文字，就能遮住原对白并逐字显示译文。|日本語のカメラの動きを末尾に複製します。新しいカットにテキストを置くと、原文を隠して訳文を一文字ずつ表示できます。',
+            )}
+          </p>
+          <div className="exports">
+            {available.map((l) => (
+              <button key={l} onClick={() => append(l)}>
+                <Languages />
+                {l === 'zh' ? t('Chinese|中文|中国語') : t('English|英文|英語')}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       <header className="topbar">
         <Brand />
         <i />
@@ -279,6 +312,12 @@ export default function Editor({
             <kbd>Ctrl S</kbd>
           </button>
           <hr />
+          {!!available.length && p.shots.some((s) => !s.reading || s.reading === 'ja') && (
+            <button onClick={() => adding(true)}>
+              <Languages />
+              {addLabel}
+            </button>
+          )}
           <button onClick={() => reset(true)}>
             <Sparkles />
             {t('Load sample|打开示例|サンプルを開く')}
@@ -297,14 +336,16 @@ export default function Editor({
             <CloudOff />
             {t('Save failed|保存失败|保存エラー')}
           </button>
+        ) : ws.sample ? (
+          <button className="saved openSamples" onClick={() => reset(true)}>
+            <BookOpen />
+            {t('Samples|演示工程|サンプル')}
+            <ChevronDown />
+          </button>
         ) : (
           <span className="saved">
             <CloudCheck />
-            {ws.sample
-              ? t('Sample|示例|サンプル')
-              : ws.saved
-                ? t('Saved locally|已保存到本机|保存済み')
-                : t('Saving…|保存中…|保存中…')}
+            {ws.saved ? t('Saved locally|已保存到本机|保存済み') : t('Saving…|保存中…|保存中…')}
           </span>
         )}
         <span className="grow" />
@@ -341,7 +382,8 @@ export default function Editor({
           current={page}
           pick={(pg) =>
             pick(
-              p.shots.find((s) => s.pageId === pg.id),
+              p.shots.find((s) => s.pageId === pg.id && s.reading === shot?.reading) ??
+                p.shots.find((s) => s.pageId === pg.id),
               pg,
             )
           }

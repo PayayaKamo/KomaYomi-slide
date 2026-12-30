@@ -9,7 +9,9 @@ export interface Page {
   height: number
   src: string
 }
+export type Reading = 'ja' | 'zh' | 'en'
 export interface Shot {
+  reading?: Reading
   id: string
   pageId: string
   name: string
@@ -26,6 +28,7 @@ export interface Caption {
   id: string
   pageId: string
   shotId: string | null // null = visible across that page
+  box?: { width: number; height: number } // speech balloon mask in source pixels
   fixed?: boolean // shot layers only, relative to the final camera throughout the move
   text: string
   x: number

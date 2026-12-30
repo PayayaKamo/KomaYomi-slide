@@ -12,6 +12,18 @@ In **Auto**, the player continues through the shots using the saved times. In **
 
 To advance early in Manual, tap the middle of the picture. To pause halfway through a move, use **K** or the pause button.
 
+## Read a chapter together
+
+Open [chapter 172 with Chinese](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=zh) or [with English](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=en). Both play the Japanese chapter first. Switch to **Manual** to discuss each panel. When the translation begins, pause on a bubble to compare phrasing. The language buttons in the **player** jump to the beginning of that language. In the **editor** they switch to the matching shot.
+
+The sample links use `demo=gochiusa-14`, `demo=oomuroke-08` or `demo=yuruyuri-24`. Omit `read` for Japanese → Chinese → English. Append `&read=zh` or `&read=en` for one translation after Japanese. The separate `lang` parameter controls the interface. These links play the bundled chapter. To share your own changes, send the saved `.kys` file.
+
+For a single language, use `&read=ja-only`, `&read=zh-only` or `&read=en-only`. You can also choose **Reading order** above the sample cards.
+
+To take a sample offline, open the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player). Set **Reading order**, then click the **.kys** download icon beside the chapter. The file includes the images, shots and editable text for the chosen sequence.
+
+In each translated reading, solid rectangles cover the marked Japanese lettering as soon as the page appears. Each translation starts with its assigned shot after any delay. Earlier lines stay visible as the camera moves on. The samples include prepared translations. Importing pages alone does not translate them. Some lettering drawn into the artwork remains in Japanese.
+
 ## Control the player
 
 Swipe left across the picture for the next shot, or right for the previous one. When the controls disappear, move the pointer or tap near the top or bottom edge to bring them back. Drag the progress bar to seek. If the player was running, it resumes when you release the bar.

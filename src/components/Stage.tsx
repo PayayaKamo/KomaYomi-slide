@@ -1,3 +1,4 @@
+import { pageLayers } from '../core/render'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { aspect, type Caption, type Page, type Project, type Shot } from '../core/types'
 import { reframe } from '../core/model'
@@ -166,7 +167,7 @@ export default function Stage(props: StageProps) {
     const target = event.target as HTMLElement
     const caption = project.captions.find((c) => c.id === target.dataset.caption && c.pageId === page.id)
     if (caption) {
-      onSelect(shotId, caption.id)
+      onSelect(caption.shotId ?? shotId, caption.id)
       return { kind: 'caption', caption }
     }
     const shot = project.shots.find((s) => s.id === target.dataset.shot && s.pageId === page.id)
@@ -289,15 +290,17 @@ export default function Stage(props: StageProps) {
     }
   }
 
-  const { shots, captions: layers } =
-    preview?.kind === 'shot' ? reframe(project, preview.id, preview.frame) : project
+  const scene = preview?.kind === 'shot' ? reframe(project, preview.id, preview.frame) : project
+  const { shots, captions: layers } = scene
+  const active = shots.find((s) => s.id === shotId)
   const textDrag = preview?.kind === 'caption' ? preview : null
   const captions = useMemo(
     () =>
-      layers
-        .filter((c) => c.pageId === page.id && (!c.shotId || c.shotId === shotId))
-        .map((c) => (textDrag && c.id === textDrag.id ? { ...c, ...textDrag.point } : c)),
-    [layers, page.id, shotId, textDrag],
+      (active
+        ? pageLayers(scene, active).map((l) => l.caption)
+        : layers.filter((c) => c.pageId === page.id && !c.shotId)
+      ).map((c) => (textDrag && c.id === textDrag.id ? { ...c, ...textDrag.point } : c)),
+    [scene, active, layers, page.id, textDrag],
   )
   return (
     <div
@@ -336,7 +339,7 @@ export default function Stage(props: StageProps) {
               selected={captionId}
               size={size}
               view={view}
-              onSelect={(id) => onSelect(shotId, id)}
+              onSelect={(id) => onSelect(captions.find((c) => c.id === id)?.shotId ?? shotId, id)}
               onEdit={props.onEditCaption}
             />
           )}

@@ -1,3 +1,4 @@
+import { wrapBalloon } from './balloon'
 import type { Caption } from './types'
 
 type Context = CanvasRenderingContext2D
@@ -23,9 +24,11 @@ function graphemes(text: string) {
 
 function font(c: Caption) {
   const face =
-    c.font === 'serif'
-      ? '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Songti SC", SimSun, serif'
-      : '"Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "PingFang SC", "Microsoft YaHei", sans-serif'
+    c.box && c.font === 'sans'
+      ? 'Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+      : c.font === 'serif'
+        ? '"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Songti SC", SimSun, serif'
+        : '"Yu Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "PingFang SC", "Microsoft YaHei", sans-serif'
   return `${c.bold ? 700 : 400} ${c.size}px ${face}`
 }
 
@@ -64,20 +67,37 @@ function measureLine(ctx: Context, line: string, c: Caption): Line {
 }
 
 function layout(ctx: Context, c: Caption) {
-  const key = `${c.vertical}:${font(c)}:${c.text}`
+  const key = `${c.box?.width}:${c.box?.height}:${c.vertical}:${font(c)}:${c.text}`
   const cached = layouts.get(c)
   if (cached?.key === key) return cached
   ctx.save()
   ctx.font = font(c)
-  const lines = c.text
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => measureLine(ctx, line, c))
+  const text = c.text.replace(/\r\n?/g, '\n')
+  const widths = new Map<string, number>()
+  function measure(word: string) {
+    let length = widths.get(word)
+    if (length === undefined) {
+      length = ctx.measureText(word).width / c.size
+      widths.set(word, length)
+    }
+    return length
+  }
+  const lines = (
+    c.box
+      ? wrapBalloon(
+          text,
+          c.box.width / c.size / (c.vertical ? 1 : 0.85),
+          c.box.height / c.size,
+          c.vertical,
+          measure,
+        )
+      : text.split('\n')
+  ).map((line) => measureLine(ctx, line, c))
   ctx.restore()
-  const step = c.size * 1.35
+  const step = c.size * (c.box ? 1.17 : 1.35)
   const length = lines.reduce((max, line) => Math.max(max, line.length), c.size)
   const breadth = c.size + step * (lines.length - 1)
-  const padding = c.size * 0.65
+  const padding = c.size * (c.box ? 0.22 : 0.65)
   const value = {
     key,
     lines,
@@ -91,7 +111,7 @@ function layout(ctx: Context, c: Caption) {
 }
 
 export function captionBounds(ctx: Context, c: Caption) {
-  const { width, height } = layout(ctx, c)
+  const { width, height } = c.box ?? layout(ctx, c)
   return { x: c.x - width / 2, y: c.y - height / 2, width, height }
 }
 
@@ -124,6 +144,14 @@ function paintCell(ctx: Context, c: Caption, cell: Cell, x: number, y: number) {
 
 /** Draw at source image coordinates. Omit elapsed for the editor's fully visible state. */
 export function drawCaption(ctx: Context, c: Caption, elapsed?: number) {
+  // A mask is attached to the paper, even during a delay or a moving entrance.
+  if (c.box && c.background !== 'transparent') {
+    const { x, y, width, height } = captionBounds(ctx, c)
+    ctx.save()
+    ctx.fillStyle = c.background
+    ctx.fillRect(x, y, width, height)
+    ctx.restore()
+  }
   if (!c.text || (elapsed !== undefined && elapsed < c.delay)) return
   const t =
     elapsed === undefined || c.duration <= 0 || c.effect === 'none'
@@ -133,9 +161,19 @@ export function drawCaption(ctx: Context, c: Caption, elapsed?: number) {
   const box = layout(ctx, c)
   let remaining = c.effect === 'type' ? Math.ceil(t * box.count) : box.count
   ctx.save()
-  ctx.translate(c.x, c.y + (c.effect === 'rise' ? (1 - t) ** 2 * c.size : 0))
+  ctx.translate(c.x, c.y)
+  if (c.box) {
+    const { width, height } = c.box
+    ctx.beginPath()
+    ctx.rect(-width / 2, -height / 2, width, height)
+    ctx.clip()
+    const maxX = width / box.width
+    const scale = Math.min(1, maxX / (c.vertical ? 1 : 0.77), height / box.height)
+    ctx.scale(Math.min(maxX, scale), scale)
+  }
+  if (c.effect === 'rise') ctx.translate(0, (1 - t) ** 2 * c.size)
   if (c.effect === 'rise' || c.effect === 'fade') ctx.globalAlpha *= t
-  if (c.background !== 'transparent') {
+  if (!c.box && c.background !== 'transparent') {
     ctx.fillStyle = c.background
     ctx.beginPath()
     const x = -box.width / 2
@@ -143,7 +181,7 @@ export function drawCaption(ctx: Context, c: Caption, elapsed?: number) {
     if (ctx.roundRect) ctx.roundRect(x, y, box.width, box.height, c.size * 0.25)
     else ctx.rect(x, y, box.width, box.height)
     ctx.fill()
-  } else {
+  } else if (c.background === 'transparent') {
     const rgb = Number.parseInt(c.color.slice(1), 16)
     const brightness = (rgb >> 16) * 0.299 + ((rgb >> 8) & 255) * 0.587 + (rgb & 255) * 0.114
     ctx.strokeStyle = brightness < 140 ? '#ffffff' : '#111111'
@@ -158,7 +196,7 @@ export function drawCaption(ctx: Context, c: Caption, elapsed?: number) {
     const line = box.lines[i]
     const pos = (i - (box.lines.length - 1) / 2) * box.step
     if (c.vertical) {
-      let top = -box.height / 2 + c.size * 0.325
+      let top = -box.height / 2 + c.size * (c.box ? 0.11 : 0.325)
       for (const cell of line.cells) {
         if (remaining <= 0) break
         paintCell(ctx, c, cell, -pos, top + cell.advance / 2)

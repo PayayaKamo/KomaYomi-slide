@@ -4,19 +4,32 @@
 
 Turn manga pages into a guided reading or a video. Frame a panel, move the camera to the next detail, and bring in a vertical translation while the camera travels. Present at your own pace or play the entire sequence on a timeline.
 
-![The Summer Train in the editor, with a camera path, vertical Japanese text, shot properties and a six-shot storyboard](docs/images/editor.webp)
+![A manga page, camera frames and the storyboard in KomaYomi Slide](docs/images/editor.webp)
 
-## Try the 18-second sample
+## Play a chapter
 
-1. Open the editor in a fresh browser profile, or choose **Load sample** from the project menu after saving your work. Press **Play** below the canvas to watch *The Summer Train*.
-2. Select shot **02**. Drag a corner of the purple frame. Adjust **Path curve** and press **P** to preview the new move.
-3. Double-click the Japanese caption. Enter a second line to start a column to its left. Set **Pin to screen** to keep the words still as the camera moves.
-4. Choose **Present** to advance by click, key or swipe. The player lets the text finish and holds the scene for your explanation.
+Watch the camera follow the Japanese pages first. It returns to the opening panel for each translation. As the camera moves, the covered speech bubbles fill with vertical Simplified Chinese or horizontal English. Choose a link to start playback.
+
+| Sample | Chapter | Pages | Full reading | With Chinese | With English |
+| --- | --- | --- | --- | --- | --- |
+| `gochiusa-14` | 172 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&read=en) |
+| `oomuroke-08` | 106 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&read=en) |
+| `yuruyuri-24` | 199 | 14 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&read=en) |
+
+On the [web player](https://payayakamo.github.io/KomaYomi-slide/?view=player), choose **Reading order** and click the **.kys** download icon beside a chapter to save that version as an editable project.
+
+1. The editor opens `gochiusa-14` on first use. Save any draft as `.kys` before switching chapters through **Load sample** in the project menu.
+2. Select a panel with dialogue. Use **JA**, **ZH** and **EN** in the editor to compare the same panel. Double-click a translated line to edit it. The Japanese lettering is part of the image.
+3. Drag a corner of the camera frame and press **P** to preview the move. In the player, each language button jumps to the **start** of that reading.
+4. Choose **Present** to pause after each shot for discussion. Click, press a key or swipe to continue.
+
+See [sample sources and limitations](docs/artwork.md) for credits, artwork and translation details.
 
 ## Build a reading
 
 - Drop in images, a ZIP or a CBZ chapter. Each page starts with a shot. Reuse panel order from a packaged KomaYomi project.
 - Draw and reorder shots. Control size, position, path curvature, transition, easing and hold time. Use a move, crossfade or cut. Switch between landscape, portrait and square output.
+- Choose **Add reading pass** to repeat the Japanese camera sequence in Chinese or English. **Mask original text** hides the printed lettering while the translation appears.
 - Add editable text to a shot or page. Set vertical or horizontal writing, adjust the font and background, and time a fade, rise or character-by-character reveal. Translation text is entered by the author or imported from reader notes.
 - Scrub, change playback speed, present full screen or export a silent video. The player and video exporter share the same renderer.
 
@@ -38,7 +51,7 @@ This is a browser application with an installable web manifest. English is the d
 
 Use a current browser on Windows, macOS, Linux, Android, iOS or HarmonyOS NEXT. Installation, file handling, fonts, full screen and video export depend on the browser. Desktop engines and simulated touch layouts are tested. The project does not ship native apps or claim certification on every device. Check your actual presentation device in advance.
 
-The production site caches the application, guide and sample for offline use after the first visit. The app reads and exports user files locally. It has no upload service, account system or analytics. See [limits and recovery](docs/format.md#limits-and-recovery) before opening a large chapter.
+The production site caches the application, guide and sample pages for offline use after the first visit. The app reads and exports user files locally. It has no upload service, account system or analytics. See [limits and recovery](docs/format.md#limits-and-recovery) before opening a large chapter.
 
 ## Documentation
 
@@ -64,7 +77,7 @@ npm run dev
 | `npm run e2e` | Run Playwright in installed Chrome with an isolated Vite server. |
 | `npm run build` | Check TypeScript, bundle the site, include dependency notices and generate the offline cache revision. |
 | `npm run preview` | Serve the production build locally. |
-| `npm run sample` | Build, capture the editor screenshot and export all three sample outputs into the ignored `examples/` directory using Chrome. |
+| `npm run sample` | Build the site, capture `docs/images/editor.webp` and save an editable `.kys` per chapter in `examples/` using Chrome. |
 
 Set `PLAYWRIGHT_CHANNEL` to `msedge`, `chromium`, `firefox` or `webkit` for other browser runs. For bundled browsers, run `npx playwright install chromium firefox webkit` first.
 
@@ -73,9 +86,10 @@ Set `PLAYWRIGHT_CHANNEL` to `msedge`, `chromium`, `firefox` or `webkit` for othe
 ```text
 src/core/          Project model, layout, animation, renderer, video and archive I/O
 src/components/    Editor, stage, properties, storyboard, player and searchable guide
-public/            App icons, web manifest and sample illustrations
+src/samples/       Sample panel coordinates and bilingual speech bubble overlays
+public/            App icons, web manifest and Japanese sample pages
 docs/              Markdown sources, design decisions and screenshots
-scripts/           Offline build, dependency notices and sample capture
+scripts/           Offline build, dependency notices, sample preparation and capture
 tests/             Unit and archive tests
 e2e/               Browser, touch, recovery, video and offline tests
 .github/workflows/ Verification and GitHub Pages publishing
@@ -83,4 +97,4 @@ e2e/               Browser, touch, recovery, video and offline tests
 
 The [deployment workflow](.github/workflows/deploy.yml) verifies pushes to `main` and publishes `dist/` to GitHub Pages. For a fork, select **GitHub Actions** as the Pages source. Relative URLs also support hosting the complete build under another directory on HTTPS.
 
-Read the [architecture notes](docs/architecture.md) and [sample art credits](docs/artwork.md). Production builds include [third-party notices](https://payayakamo.github.io/KomaYomi-slide/third-party.txt).
+Read the [architecture notes](docs/architecture.md) and [sample build instructions](docs/artwork.md#rebuild-the-samples). Production builds include [third-party notices](https://payayakamo.github.io/KomaYomi-slide/third-party.txt).

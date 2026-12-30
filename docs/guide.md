@@ -6,11 +6,16 @@ KomaYomi Slide turns a page of manga into a sequence of camera shots. Start with
 
 ## Try the sample
 
-Open **The Summer Train** from the project menu with **Load sample**. The storyboard has six shots. Press **Play** below the canvas to watch the train, the passenger and the ticket in that order. Press **Esc** to return to the editor.
+> Choose **Save .kys** before switching samples if you have a draft open. The editor keeps one local draft per browser profile on this site.
 
-Select shot **02**. Its purple frame shows what the audience sees. Drag a corner inward to bring the passenger closer. Press **P** to preview from that shot, including the move into it.
+On first use the editor opens **gochiusa-14**, chapter 172. Use **Load sample** in the menu beside the project name to choose another chapter. To just watch, open [gochiusa-14](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14), [oomuroke-08](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08) or [yuruyuri-24](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24) in the player.
 
-> If you have your own draft open, choose **Save .kys** before loading the sample. The editor keeps one local draft per browser profile on this site.
+Choose **Reading order** before selecting the chapter. Use all three languages for this exercise.
+
+1. In **gochiusa-14**, select the second shot of page 1. Follow the pointing hand and the lit buildings. The lettering in **JA** is part of the Japanese page.
+2. In the editor choose **ZH**, then **EN**. The camera stays on the matching panel so you can compare the vertical Chinese with the horizontal English. Double-click a translated line to edit it.
+3. Press **P** to preview from that shot. Watch the translation appear as the camera moves. Press **Esc** to return to the editor.
+4. Select the first Japanese shot and press **Play** below the canvas. The full sequence returns to the opening panel for each translation. See [reading together](playback.md#read-a-chapter-together) to share a shorter bilingual version.
 
 ## Import your pages
 
@@ -40,6 +45,19 @@ Select the shot, choose **Text** and tap the speech bubble. Enter your translati
 Drag the layer to position it. Double-click or double-tap it to edit. Set a solid **Fill** to cover lettering inside a plain bubble, or use **Transparent background** to keep the artwork visible. The original image stays intact.
 
 Set **Show on** to the current shot for a single line of dialogue. Choose **Entire page** for text that should stay on the artwork through several shots. Pick **Typewriter** and set a short **Delay** to start revealing words before the camera stops. See [timing a translation](playback.md#time-a-translation).
+
+## Add a reading pass
+
+To present the Japanese chapter first and the translation second, finish the camera sequence before adding a language.
+
+1. Open the project menu beside the title. Choose **Add reading pass** and select Chinese or English. The current shots become the Japanese pass. The editor appends a copy of the camera sequence without copying shot captions. Both passes use the same images.
+2. Select a shot in the new pass. Press **T** and click inside a speech bubble. Enter the translation yourself. Keep **Show on** set to that shot. **Entire page** would make the text visible in the Japanese pass too.
+3. Leave **Mask original text** on and choose a solid **Fill** matching the bubble. Adjust **W** and **H** in source pixels to hide the lettering without covering the outline. Use **X** and **Y** to move the center. A transparent background leaves the original visible.
+4. Choose **Typewriter** and set a short **Delay**. Preview from the previous shot with **P**. The bubble should be empty before its turn, fill during the move and remain readable afterward.
+
+The command appears when there is a Japanese or untagged sequence and a translation language is still available. Each language can be added once. New Chinese captions start vertically and English captions horizontally.
+
+The new camera frames can be edited independently. If you change their order, check the panel match using the language buttons. Save the result as `.kys`.
 
 ## Preview and share
 

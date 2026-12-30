@@ -79,6 +79,7 @@ export function parseManifest(input: unknown): Project {
   const shots = list(project.shots, 5000, (s, id): Shot => ({
     id,
     name: str(s.name),
+    ...(s.reading === undefined ? {} : { reading: choice(s.reading, 'ja', 'zh', 'en') }),
     ...position(s),
     width: number(s.width, 0.01),
     move: number(s.move, 0, 3600),
@@ -94,6 +95,7 @@ export function parseManifest(input: unknown): Project {
     if (shotId !== null && shotPages.get(shotId) !== pos.pageId) {
       throw new SlideFileError('shotRef')
     }
+    const box = c.box === undefined ? undefined : record(c.box)
     valid(typeof c.vertical === 'boolean' && typeof c.bold === 'boolean')
     valid(c.fixed === undefined || typeof c.fixed === 'boolean')
     return {
@@ -103,6 +105,9 @@ export function parseManifest(input: unknown): Project {
       text: str(c.text, 32768),
       ...(c.fixed === undefined ? {} : { fixed: c.fixed }),
       vertical: c.vertical,
+      ...(box
+        ? { box: { width: number(box.width, 0.01, 65536), height: number(box.height, 0.01, 65536) } }
+        : {}),
       bold: c.bold,
       size: number(c.size, 0.01, 16384),
       font: choice(c.font, 'serif', 'sans'),

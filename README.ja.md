@@ -4,18 +4,32 @@
 
 マンガのコマを順にたどりながら、作品を紹介したり、訳文を解説したりできるウェブアプリです。人物の表情に寄る途中で縦書きのセリフを一文字ずつ表示し、読み終えたところで次のコマに進めます。動画への書き出しにも対応しています。
 
-![『The Summer Train』のカメラの軌跡、縦書きの字幕、プロパティと6カットの絵コンテ](docs/images/editor.webp)
+![KomaYomi Slide の編集画面に並ぶ原稿、カメラ枠、絵コンテ](docs/images/editor.webp)
 
-## 18秒のサンプルを試す
+## 作品を選んで再生する
 
-1. 初回は『The Summer Train』が開きます。キャンバスの下にある再生ボタンを押します。作業中の場合は、プロジェクトを保存してからプロジェクト名の横のメニューで **サンプルを開く** を選んでください。
-2. カット 02 を選び、紫の枠の角をドラッグして構図を変えます。**カーブ** を調整し、**P** キーで選択中のカットから確認します。
-3. 縦書きのセリフをダブルクリックします。改行すると左側に新しい列ができます。**画面に固定** を選ぶと、カメラが動いても字幕の位置と大きさが変わりません。
-4. **プレゼン** を選びます。文字が出そろうと画面が止まり、クリック、キー操作、スワイプで次に進めます。
+まず日本語の原稿をコマ順にたどります。訳文に切り替わるたびに冒頭に戻り、吹き出しの原文を隠します。カメラの動きに合わせて、縦書きの中国語簡体字訳や横書きの英訳が現れます。表のリンクから再生できます。
+
+| サンプル | 話数 | ページ数 | 3 言語で再生 | 中国語訳付き | 英訳付き |
+| --- | --- | --- | --- | --- | --- |
+| `gochiusa-14` | 172 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=ja) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=ja&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=gochiusa-14&lang=ja&read=en) |
+| `oomuroke-08` | 106 | 8 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=ja) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=ja&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=oomuroke-08&lang=ja&read=en) |
+| `yuruyuri-24` | 199 | 14 | [JA → ZH → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=ja) | [JA → ZH](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=ja&read=zh) | [JA → EN](https://payayakamo.github.io/KomaYomi-slide/?view=player&demo=yuruyuri-24&lang=ja&read=en) |
+
+編集用ファイルを保存するには、[ウェブプレーヤー](https://payayakamo.github.io/KomaYomi-slide/?view=player&lang=ja) で **再生順** を選び、各作品の横にある **.kys** のダウンロードアイコンを押します。選んだ言語と順序で保存されます。
+
+1. エディターを初めて開くと `gochiusa-14` が表示されます。作業中の下書きがあれば `.kys` に保存してから、プロジェクト名の横のメニューで **サンプルを開く** を選びます。
+2. セリフがあるコマを選びます。エディターの **JA**、**ZH**、**EN** で同じコマを見比べられます。原文は画像の一部です。訳文はダブルクリックで編集できます。
+3. カメラ枠の角をドラッグして **P** を押すと、そのカットから確認できます。プレーヤーで言語を選ぶと、その言語の **最初のカット** に戻ります。
+4. **プレゼン** を選ぶと、各カットで再生が止まります。解説が終わったらクリック、キー操作、スワイプで次に進みます。
+
+作品のクレジット、訳文、サンプルの作成方法は [サンプルの出典と注意点](docs/artwork.ja.md) をご覧ください。
 
 ## 制作と共有
 
 画像、ZIP、CBZ を読み込むと、各ページに全体を映すカットができます。見せたい部分を枠で囲み、絵コンテのサムネイルをドラッグして順序を変えます。移動の軌跡、速度の変化、停止時間、画面比率を調整できます。ページの切り替えにはフェードも使えます。
+
+プロジェクトメニューの **言語を追加** で日本語のカメラワークを中国語訳や英訳にも使えます。**原文を隠す** をオンにすると、吹き出しを空白にしてから訳文を表示できます。
 
 訳文は自分で入力するか、リーダーの翻訳ノートから読み込みます。縦書きと横書きを切り替え、背景色や文字の表示方法を設定できます。プレーヤーと動画の書き出しには同じ描画処理を使います。
 
@@ -39,4 +53,4 @@ Slide はアーカイブの中身から形式を判別します。画像入り�
 
 [はじめにとショートカット](docs/guide.ja.md) · [再生と動画](docs/playback.ja.md) · [リーダーとの連携](docs/reader.ja.md) · [プロジェクト形式と制限](docs/format.ja.md)
 
-Node.js 24 以降で `npm ci`、`npm run dev` の順に実行します。テストは `npm test` と `npm run e2e`、本番用のビルドと確認には `npm run build` と `npm run preview` を使います。`npm run sample` で三つの形式のサンプルを `examples/` に作成できます。構成と公開方法は[開発ガイド](README.md#develop-locally)をご覧ください。
+Node.js 24 以降で `npm ci`、`npm run dev` の順に実行します。テストは `npm test` と `npm run e2e`、本番用のビルドと確認には `npm run build` と `npm run preview` を使います。`npm run sample` で `docs/images/editor.webp` を更新し、各話の `.kys` を `examples/` に作成できます。構成と公開方法は[開発ガイド](README.md#develop-locally)をご覧ください。
