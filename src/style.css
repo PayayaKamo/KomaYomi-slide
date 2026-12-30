@@ -265,9 +265,13 @@ hr {
   margin-left: 13px;
 }
 .projectMenu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   max-width: min(35%, 370px);
 }
 .projectMenu > button {
+  min-width: 0;
   font-size: 14px;
   font-weight: 570;
   padding: 6px;
@@ -1148,7 +1152,25 @@ dialog::backdrop,
     padding: 0 12px;
     gap: 5px;
   }
-  .saved {
+  /* Keep draft feedback visible without taking a second slot in the phone toolbar. */
+  .projectMenu:has(.saved) {
+    min-width: 94px;
+  }
+  .projectMenu:has(.saved) > button {
+    width: 100%;
+    padding-block: 2px 17px;
+  }
+  .projectMenu .saved {
+    position: absolute;
+    bottom: 2px;
+    left: 6px;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    pointer-events: none;
+  }
+  .projectMenu .saved svg {
     display: none;
   }
   .strip {
@@ -1284,9 +1306,6 @@ dialog::backdrop,
   }
 }
 @media (max-width: 435px) {
-  .tools .zstep {
-    display: none;
-  }
   .tools button {
     padding-inline: 6px;
     min-width: 29px;
@@ -1303,12 +1322,14 @@ dialog::backdrop,
   .boardBar h2 svg {
     display: none;
   }
-  .tools .redo {
-    display: none;
-  }
   .topbar .danger {
     font-size: 0;
     gap: 0;
+  }
+}
+@media (max-width: 374px) {
+  .tools .zstep {
+    display: none;
   }
 }
 @media (max-height: 800px) {

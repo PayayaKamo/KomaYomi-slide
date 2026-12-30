@@ -102,6 +102,39 @@ test('localized toolbars and the new project screen fit short and narrow display
   await checkLayout(page)
 })
 
+test('phone editors can redo with a tap and see when a short project name has been saved', async ({
+  page,
+}) => {
+  await page.goto('./?lang=en')
+  await rotate(page, { width: 320, height: 568 })
+  const menu = button(page, 'Project menu')
+  await menu.tap()
+  await button(page, 'Rename').tap()
+  const dialog = page.getByRole('dialog', { name: 'Rename' })
+  await dialog.getByRole('textbox').fill('X')
+  await button(dialog, 'Save').tap()
+  await expect(menu).toHaveText('X')
+  await button(page, 'Undo').tap()
+  await expect(menu).not.toHaveText('X')
+  const redo = button(page, 'Redo')
+  await expect(redo).toBeInViewport({ ratio: 0.98 })
+  await redo.tap()
+  await expect(menu).toHaveText('X')
+  const status = page.locator('.topbar').getByRole('status')
+  await expect(status).toHaveText('Saved locally')
+  await expect(status).toBeInViewport({ ratio: 0.98 })
+  expect(await status.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await checkLayout(page)
+  await page.reload()
+  await expect(menu).toHaveText('X')
+  await rotate(page, { width: 375, height: 740 })
+  await button(page, 'Zoom in').tap()
+  await expect(button(page, 'Reset zoom')).toHaveText('120%')
+  await button(page, 'Zoom out').tap()
+  await expect(button(page, 'Reset zoom')).toHaveText('100%')
+  await checkLayout(page)
+})
+
 test('touch editing preserves the selected shot, vertical text and screen pin through rotation', async ({
   page,
 }) => {
