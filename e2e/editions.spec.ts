@@ -20,8 +20,17 @@ test('pair two translated editions with Japanese images, correct a missing page,
   const files = page.getByTestId('edition-files')
   await files.setInputFiles(['public/demo/1-zh.webp', 'public/demo/3-zh.webp'])
   const target = page.getByRole('combobox', { name: 'ZH · 3' })
+  await expect(target.locator('option:checked')).toHaveText('2 · 3-zh.webp')
+  await expect(page.getByRole('combobox', { name: 'ZH · 2' })).toHaveValue('')
+  const rule = page.getByRole('combobox', { name: 'Match pages by' })
+  await rule.selectOption('order')
+  await expect(target).toHaveValue('')
   await target.selectOption({ index: 2 })
   await expect(page.getByRole('combobox', { name: 'ZH · 2' })).toHaveValue('')
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(target).toHaveValue('')
+  await rule.selectOption('name')
+  await expect(target.locator('option:checked')).toHaveText('2 · 3-zh.webp')
   await page.getByRole('button', { name: 'Add edition' }).click()
   await expect(clips).toHaveCount(6)
   await expect(clips.last()).toHaveAttribute('aria-pressed', 'true')
@@ -74,4 +83,54 @@ test('a rejected or canceled translation import leaves the original unchanged', 
   await expect(page.getByTestId('clip')).toHaveCount(1)
   await expect(page.locator('.readingSwitch')).toHaveCount(0)
   await expect(page.locator('.ky-stage__page')).toHaveAttribute('alt', '1.webp')
+})
+
+test.describe('translated pages on a small screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
+  test('match a sparse translation, resolve unknown files and undo the whole edition', async ({ page }) => {
+    await page.goto('./?lang=en')
+    const archive = (name: string, files: string[]) => {
+      const img = readFileSync('public/demo/3.webp')
+      const zip = zipSync(Object.fromEntries(files.map((filename) => [filename + '.webp', img])), {
+        level: 0,
+      })
+      return { name, mimeType: 'application/zip', buffer: Buffer.from(zip) }
+    }
+    const originalNames = Array.from({ length: 13 }, (_, i) => 'p' + (i + 1))
+    await page.getByTestId('pages-file').setInputFiles(archive('ja.cbz', originalNames))
+    const clips = page.getByTestId('clip')
+    await expect(clips).toHaveCount(13)
+    await page.getByRole('button', { name: 'Project menu' }).tap()
+    await page.getByRole('button', { name: 'Import translated pages' }).tap()
+    await page.getByTestId('edition-files').setInputFiles(archive('zh.cbz', ['page01', 'unknown', 'page13']))
+    const modal = page.getByRole('dialog')
+    const submit = modal.getByRole('button', { name: 'Add edition' })
+    await expect(modal.getByRole('status')).toContainText('★ 1')
+    await expect(submit).toBeDisabled()
+    await expect(modal.locator('.editionPairs select')).toHaveCount(12)
+    expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await modal
+      .getByRole('combobox', { name: 'ZH · 3', exact: true })
+      .selectOption({ label: '★ 3 · unknown.webp' })
+    await expect(submit).toBeEnabled()
+    await modal.getByRole('combobox', { name: 'Image language' }).selectOption('en')
+    await expect(
+      modal.getByRole('combobox', { name: 'EN · 3', exact: true }).locator('option:checked'),
+    ).toContainText('unknown.webp')
+    await modal.getByRole('combobox', { name: 'Image language' }).selectOption('zh')
+    await modal.getByRole('button', { name: 'Next pages' }).tap()
+    await expect(modal.locator('.editionPairs select')).toHaveCount(1)
+    await expect(modal.getByRole('combobox', { name: 'ZH · 13' }).locator('option:checked')).toHaveText(
+      '2 · page13.webp',
+    )
+    await submit.tap()
+    await expect(clips).toHaveCount(26)
+    await page.getByRole('button', { name: 'Undo', exact: true }).tap()
+    await expect(clips).toHaveCount(13)
+    await page.getByRole('button', { name: 'Redo', exact: true }).tap()
+    await expect(clips).toHaveCount(26)
+    await clips.last().tap()
+    await expect(page.locator('.ky-stage__page')).toHaveAttribute('alt', 'page13.webp')
+    await page.locator('.ky-stage__page').evaluate((img: HTMLImageElement) => img.decode())
+  })
 })

@@ -14,7 +14,7 @@ Select a thumbnail in the storyboard. **Present** (**Shift+P**) opens that exact
 | Start of page | Repeat the page from its first shot in the current language. |
 | Start of project | Rehearse the whole presentation, beginning with shot 1. |
 
-The menu shows the destination number and any shot name. Starting in Manual skips the incoming move. Auto previews the incoming move when both shots belong to the same page and reading. To check a page turn, preview from the last shot of the previous page. Export always renders the whole timeline.
+The menu shows the destination number and any shot name. Starting in Manual skips the incoming move. Auto previews the incoming move when both shots belong to the same page and reading. To check a page turn, preview from the last shot of the previous page. Export defaults to the entire timeline. You can also export a shorter selection.
 
 ## Set the pace
 
@@ -22,7 +22,7 @@ Each shot starts with its incoming **Transition**. Once the camera reaches the f
 
 **Auto** follows the saved times. **Manual** stops on each shot’s final frame and waits for you. It gives ordinary text animations time to finish. A `.kys` opened in the web player starts in Manual if it contains any **Reveal on click** layers. Other projects start in Auto.
 
-In Manual, tap the center of the picture, press **Space** or choose the next shot. If the shot has hidden translations, the first action reveals them together. Repeat to advance. Use **R** to compare with the original as often as you like. Press **K** to pause during a move.
+In Manual, tap the center of the picture, press **Space** or choose the next shot. If the shot has hidden translations, the first action reveals them together. Repeat to advance. Use **Show translation** and **Show original** at the top, or press **R**, to compare without advancing. Tap the top or bottom edge if the controls are hidden. Press **K** to pause during a move.
 
 ## Read a chapter together
 
@@ -85,6 +85,15 @@ For example, set a 1-second move and a 2-second hold. A **Typewriter** entrance 
 | Float in a subtitle | Place a horizontal shot layer near the lower edge inside the destination frame. Pin it, choose **Float up**, delay 0.3 s, duration 0.5 s. | The line rises once and stays in place while the picture moves. Keep clear of faces and lettering. |
 
 An empty balloon before a line appears can be intentional. In a language pass, a masked shot layer with **Reveal on click** off covers the original on earlier shots on that same page and keeps the translation visible on later ones. Enable **Reveal on click** for both the translation and its mask to wait together. If text appears in the Japanese reading too, check **Show on** and move a shared page layer to its intended shot.
+
+## Export a selection
+
+1. Select a shot on the storyboard. Choose **Export → Export range**. **Current shot** is useful for testing a translation. **Current page** includes shots on that page in the active language. In a multilingual project, **Full reading · ZH** exports just the Chinese sequence.
+2. To share part of a scene, select **Shot numbers** and enter the first and last numbers shown on the storyboard. Both ends are included. For example, 68 through 69 exports two shots, even if you are viewing a different language.
+3. Check the shot count, image count and running time. Click **Preview** to watch the selection in Auto. Close the player to return to the same settings. If a text timing warning appears, check the indicated shot’s delay and hold.
+4. Choose **Slide project** to download an editable copy, or **Video** for a rendered clip. Your original draft stays unchanged. **Save .kys** in the project menu always saves the full project.
+
+The first shot appears directly, without the move from the previous shot. If this first shot has no hold time, the copy uses its incoming move duration, or one second if both are zero. A partial `.kys` includes the **complete images** used in the selected shots and their page-wide text. To show only what is inside the camera frame, send a video. Select **Entire project** to access the reader export.
 
 ## Export a video
 

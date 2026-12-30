@@ -29,7 +29,7 @@ Try [Japanese → Chinese](https://payayakamo.github.io/KomaYomi-slide/?view=pla
 | What you want to do | How to do it |
 | --- | --- |
 | Read the original before seeing the answer | In Manual, tap the middle of the picture. An author-set translation appears on the first tap. Tap again to continue. Without a hidden translation, the first tap advances. |
-| Compare translations repeatedly | Press **R** in Manual for click-to-reveal text. For editions with linked shots, use **JA**, **ZH** or **EN** to change the artwork at the same point. |
+| Compare translations repeatedly | In Manual, tap **Show translation** or **Show original** at the top, or press **R**. Tap a screen edge to restore hidden controls. For editions with linked shots, use **JA**, **ZH** or **EN** to change the artwork at the same point. |
 | Stop during a camera move | Use Pause or **K**. In Auto, tapping the center also pauses and resumes. |
 | Find a particular shot | Tap the shot counter or press **G**. Choose a page, enter a shot number or search by name. Choose a result within the current language. |
 | Step back or restart | Drag the progress bar or swipe right to go back. Swipe left to advance. Press **Home** to restart. |

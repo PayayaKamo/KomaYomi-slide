@@ -50,7 +50,9 @@ test('full screen hides both bars immediately and reserves space when they retur
   await expectClearPicture(player, false)
   await expect(player.locator('.ky-player__hud :focus')).toHaveCount(1)
   await page.keyboard.press('f')
-  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.className ?? 'exited'))
+    .toBe('exited')
   await expectClearPicture(player, false)
 })
 

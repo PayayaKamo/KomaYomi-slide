@@ -68,9 +68,11 @@ Select the first shot and press **P**. This example lasts 12.5 seconds. If the m
 
 Try [Japanese → Chinese](https://payayakamo.github.io/KomaYomi-slide/?view=player&lang=en&demo=reveal-zh) or [Japanese → English](https://payayakamo.github.io/KomaYomi-slide/?view=player&lang=en&demo=reveal-en). Tap the center to reveal the translation, use **R** to compare, then tap again to advance. Both exercises use an existing translation note from chapter 199.
 
-Select the shot, choose **Translate** (**B**) and drag a box around the printed dialogue. Release and type your translation. In **Vertical** mode, press Enter to start a new column to the left. For example, cover `また明日` with `明天见！`. For English, choose **Horizontal** and type `See you tomorrow!`. You supply the wording.
+Select the shot, choose **Translate** (**B**) and drag a box around the printed dialogue. Release and type your translation. For example, cover `また明日` with `明天见！`. In **Vertical** mode, Enter starts a new column to the left. The **EN** reading defaults to **Horizontal** for lines like `See you tomorrow!`. Other readings start vertically. You can switch direction in the properties panel.
 
-**Reveal on click** is on for a new translation box. Choose **Present** to show the original page. Click once to reveal all such translations for the current shot and again to advance. Press **R** to hide or show them without advancing.
+Choose **Done** or press **Ctrl+Enter** (**Command+Enter** on macOS) to return to the canvas. Press **B** again to draw the next box.
+
+**Reveal on click** is on for a new translation box. Choose **Present** to show the original page. Click once to reveal all such translations for the current shot and again to advance. To compare without advancing, press **R** or use **Show translation** and **Show original** at the top of the player. On a phone, tap the top edge to bring the controls back.
 
 ### Fit text to a speech balloon
 
@@ -89,12 +91,13 @@ To animate text during a move, use **Text** (**T**) and tap the page. Set **Show
 Use this for separate Japanese, Chinese and English images, including a ZIP or CBZ for each edition. A language can be added once. If you have translated artwork, import it before creating a text-only pass for that language. With a multilingual `.mnproj`, use [Linked editions](reader.md#from-the-reader-into-slide) instead.
 
 1. Import Japanese pages and finish their camera sequence. Save a `.kys` backup. In the project menu, choose **Import translated pages** and select Chinese or English.
-2. Click **Choose images** and select one edition. The preview pairs pages in natural filename order. Check faces and panel borders on both sides, especially after covers and chapter inserts.
-3. Use each row’s list to correct the pairing. Choosing an image already assigned to another row swaps the assignments. For a missing translation select **Use original**. Assign every selected image before continuing. If there are more translated pages than originals, select again without the extra pages.
-4. Choose **Add edition**. The new reading uses the same shot order and timing, with frames scaled to the new image dimensions. It does not copy text layers. You land on the matching shot in that edition.
-5. Compare the first, middle and last panels using **JA** and **ZH** or **EN**. Different crops can shift the lettering. Move or resize the affected frame in the new reading. Repeat for the remaining language, then save the multilingual `.kys`.
+2. Click **Choose images** and select one edition. **Filename & page number** first checks for unique matching names, ignoring extensions, case, leading zeros and common language tags. It then checks for unambiguous page numbers. An original without a match keeps **Use original**.
+3. Check faces and panel borders in the thumbnails, especially around covers and inserts. For more than 12 pages, use the arrows or **Page range** to change groups. Open the list beside an original to assign a file marked **★**. Choosing a file already in use swaps the two rows. Every selected file needs a place. If there are more translated images than originals, remove the extras and select again.
+4. If the names are unrelated but both editions follow the same order, choose **Natural order**. Check for gaps. Changing the matching rule or clicking **Reset** rebuilds the pairs and clears manual changes. Changing **Image language** keeps the pairs.
+5. Choose **Add edition**. The new reading uses the same shot order and timing, with frames scaled to the new image dimensions. It does not copy text layers. You land on the matching shot in that edition.
+6. Compare the first, middle and last panels using **JA** and **ZH** or **EN**. Different crops can shift the lettering. Adjust the affected frames in the new reading. Repeat for the remaining language, then save the multilingual `.kys`.
 
-For example, with Japanese pages 01, 02, 03 and translated pages 01, 03, set row 02 to **Use original** and assign translated 03 to row 03. Add a translation box only on the missing page in the new reading if needed. Check that page 03 switches to the same panel. Deleting a linked page removes all editions of that page and their shots.
+**Example with a missing page.** Load `01.jpg`, `02.jpg` and `03.jpg` as Japanese originals. Import `1-zh.webp` and `page003.png` as Chinese. The default rule pairs pages 1 and 3, leaving page 2 on the Japanese image. After adding the edition, use **Translate** on page 2 in **ZH**. Switch languages on page 3 to verify alignment. Deleting a linked page removes all editions of that page and their shots.
 
 ## Add a reading pass
 
@@ -105,7 +108,7 @@ If your [reader project](reader.md) includes several image editions, import them
 3. Leave **Mask original text** on and choose a solid **Fill** matching the bubble. Adjust **W** and **H** in source pixels to hide the lettering without covering the outline. Use **X** and **Y** to move the center. A transparent background leaves the original visible.
 4. Choose **Typewriter** and set a short **Delay**. Preview from the previous shot with **P**. The bubble should be empty before its turn, fill during the move and remain readable afterward.
 
-The command appears when there is a Japanese or untagged sequence and a translation language is still available. Each language can be added once. The copy takes a snapshot of your Japanese camera settings. Later changes to the Japanese shots do not update the other passes. With **Text** (**T**), Chinese starts vertically and English horizontally. **Translate** (**B**) starts vertically in all languages.
+The command appears when there is a Japanese or untagged sequence and a translation language is still available. Each language can be added once. The copy takes a snapshot of your Japanese camera settings. Later changes to the Japanese shots do not update the other passes. Both **Text** (**T**) and **Translate** (**B**) start horizontally in the English reading and vertically in the Chinese reading.
 
 After changing the order, use the language buttons to check the panel matches. Save the result as `.kys`.
 
@@ -114,6 +117,8 @@ After changing the order, use the language buttons to check the panel matches. S
 Select a shot and choose **Present** or **Shift+P** to show it immediately in Manual. The arrow beside **Present** opens **Presentation options**. Choose **Manual** or **Auto** on the **Current shot**, **Start of page** or **Start of project** row. Page starts stay in the current reading. For a complete timing check, use **Start of project → Auto** at 1×. [Playback and video export](playback.md) covers timing, controls and offline playback.
 
 To share an editable presentation, choose **Export → Slide project**. Then choose **Export → Share player link**. Send both the downloaded `.kys` file and the link. The viewer opens the link, selects **Open project** and chooses the file on their device.
+
+To send an excerpt, choose **Export → Export range**. Select a shot, page, full reading or range of shot numbers. Use **Preview** to check the selection before saving a separate `.kys` or video. Your draft stays intact.
 
 Before sending, open the download in the web player. Check the first shot, a language switch, a click-to-reveal layer if present and the ending. Include the [recipient’s guide](watch.md) for first-time viewers.
 
@@ -127,7 +132,7 @@ For file limits and recovery details, see [Project files](format.md#limits-and-r
 
 ## Editor shortcuts
 
-On macOS, use **Command** in place of **Ctrl**. Finish editing a field before using canvas shortcuts.
+On macOS, use **Command** in place of **Ctrl**. **Ctrl+S** and **Ctrl+O** work even inside editor fields. Finish typing before using canvas shortcuts.
 
 | Key | Action |
 | --- | --- |
@@ -139,5 +144,6 @@ On macOS, use **Command** in place of **Ctrl**. Finish editing a field before us
 | `Ctrl D` | Duplicate the selected shot or text |
 | `Delete` / `Backspace` | Remove the selection |
 | `Ctrl Z` / `Ctrl Shift Z` | Undo / redo |
-| `Ctrl S` / `Ctrl O` | Download a project / open a project |
+| `Ctrl+S` / `Ctrl+O` | Download the complete project / open a project |
+| `Ctrl+Enter` | Finish editing text and return to the canvas |
 | `Esc` | Cancel a drag or return to Select |

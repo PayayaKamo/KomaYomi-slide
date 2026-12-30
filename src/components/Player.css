@@ -126,6 +126,9 @@
 .ky-player__title i {
   font-style: normal;
 }
+.ky-player__title small {
+  font: inherit;
+}
 .ky-player dialog {
   background: #191920;
   color: #fafaff;
@@ -223,6 +226,18 @@
 }
 .ky-player .ky-player__close {
   width: 36px;
+}
+.ky-player .ky-player__compare {
+  background: #2b2750;
+  color: #e0dcff;
+  box-shadow: inset 0 0 0 1px #b0a7ff5c;
+  min-width: 8em;
+}
+.ky-player .ky-player__compare:lang(en) {
+  min-width: 11.5em;
+}
+.ky-player__compare span + span {
+  display: none;
 }
 .ky-player button:hover:enabled,
 .ky-player__speed:hover {
@@ -429,6 +444,33 @@
     margin-bottom: 0;
   }
 }
+@media (max-width: 550px) {
+  /* Keep the counter, edition switch and translation toggle on one line.
+     The full button name remains available to assistive technology. */
+  .ky-player__top:has(.ky-player__compare) {
+    gap: 5px;
+  }
+  .ky-player__top:has(.ky-player__compare) .ky-player__edit {
+    width: 36px;
+    padding-inline: 0;
+  }
+  .ky-player__top:has(.ky-player__compare) .ky-player__edit span,
+  .readingSwitch ~ .ky-player__compare svg,
+  .readingSwitch ~ .ky-player__compare span:has(+ span) {
+    display: none;
+  }
+  .readingSwitch ~ .ky-player__compare span + span {
+    display: inline;
+  }
+  .ky-player .readingSwitch ~ .ky-player__compare {
+    font-size: 12px;
+    padding-inline: 5px;
+    min-width: 6em;
+  }
+  .ky-player .readingSwitch ~ .ky-player__compare:lang(en) {
+    min-width: 6.5em;
+  }
+}
 @media (max-width: 425px) {
   .ky-player {
     --ky-side: 12px;
@@ -467,6 +509,25 @@
   .ky-player .ky-player__mode {
     min-width: 64px;
     font-size: 12px;
+  }
+}
+@media (max-width: 379px) {
+  /* The title is also the shot picker. Keep its icon and current number
+     legible even alongside three readings and the translation button. */
+  .ky-player__top:has(.readingSwitch):has(.ky-player__compare) {
+    gap: 3px;
+  }
+  .ky-player__top:has(.readingSwitch):has(.ky-player__compare) .ky-player__title {
+    flex: 1;
+    padding-inline: 2px;
+  }
+  .ky-player__top:has(.readingSwitch):has(.ky-player__compare) .ky-player__title :is(strong, small) {
+    display: none;
+  }
+  .ky-player__top:has(.readingSwitch):has(.ky-player__compare) .ky-player__title span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
 }
 @media (max-width: 350px) {

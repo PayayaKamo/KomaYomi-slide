@@ -31,12 +31,14 @@ See [sample sources and limitations](docs/artwork.md) for credits, artwork and t
 
 - Drop in images, a ZIP or a CBZ chapter. Each page starts with a shot. Reuse panel order from a packaged KomaYomi project.
 - Draw and reorder shots. Control size, position, path curvature, transition, easing and hold time. Use a move, crossfade or cut. Switch between landscape, portrait and square output.
-- For translated artwork, set up Japanese shots first. Choose **Import translated pages** in the project menu to pair Chinese or English images with the originals. Check the thumbnails, use the original on missing pages and refine the framing for each scan.
+- Set up Japanese shots first. **Import translated pages** matches Chinese or English images by filename and page number. Check the thumbnails, assign any unmatched files and keep the Japanese image for missing pages.
 - Choose **Translate** (**B**), drag around dialogue and type your translation. In Manual, click once to reveal the translation and again to advance. Use **Add reading pass** to repeat a Japanese sequence with your own translations.
 - Add editable text to a shot or page. Set vertical or horizontal writing, adjust the font and background, and time a fade, rise or character-by-character reveal. Translation text is entered by the author or imported from reader notes.
 - Scrub, change playback speed, present full screen or export a silent video. The player and video exporter share the same renderer.
 
 ## Share the right file
+
+Choose **Export → Export range** to preview and save a shot, a page, one language or a sequence of shots as a separate `.kys` or video. Your full draft stays intact.
 
 | Output | What the recipient gets |
 | --- | --- |

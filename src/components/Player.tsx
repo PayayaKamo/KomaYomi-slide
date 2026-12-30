@@ -4,6 +4,8 @@ import {
   ChevronDown,
   CircleAlert,
   CirclePlay,
+  Eye,
+  Languages,
   ListVideo,
   LoaderCircle,
   Maximize,
@@ -78,6 +80,9 @@ const copy = {
     exit: 'Exit full screen',
     denied: 'Full screen is unavailable in this browser.',
     reveal: 'Reveal translation',
+    translation: 'Show translation',
+    original: 'Show original',
+    compare: 'Use the top button to compare with the original',
     advance: 'Click or press Space for the next shot',
   },
   zh: {
@@ -107,6 +112,9 @@ const copy = {
     exit: '退出全屏',
     denied: '此浏览器无法进入全屏模式。',
     reveal: '单击显示译文',
+    translation: '查看译文',
+    original: '查看原文',
+    compare: '点上方的「查看原文」反复对照',
     advance: '点击画面或按空格进入下一镜头',
   },
   ja: {
@@ -136,6 +144,9 @@ const copy = {
     exit: '全画面表示を終了',
     denied: 'このブラウザーでは全画面表示にできません。',
     reveal: 'クリックで訳文を表示',
+    translation: '訳文を見る',
+    original: '原文を見る',
+    compare: '上の「原文を見る」で読み比べられます',
     advance: '画面をタップするかスペースキーで次のショットへ',
   },
 }
@@ -319,6 +330,8 @@ export default function Player({
   const drawTime = Math.min(head.time, plan.stillAt[head.index] ?? head.time)
   const pending = awaitingClick(plan, head)
   const revealed = auto ? undefined : !!head.revealed
+  const canCompare = !auto && plan.reveals.has(shot.id)
+  const compareLabel = revealed ? t.original : t.translation
   const playLabel = head.running
     ? t.pause
     : held && pending
@@ -454,6 +467,10 @@ export default function Player({
     setHead((h) => togglePlay(plan, h))
   }
 
+  function toggleTranslation() {
+    if (canCompare) setHead((h) => ({ ...h, revealed: !h.revealed }))
+  }
+
   function clickScreen() {
     if (!pending && (auto || ended || head.index === plan.starts.length - 1)) toggle()
     else jump(1)
@@ -507,7 +524,18 @@ export default function Player({
       return
     }
     if (event.key === 'Escape') {
-      if (!screenElement(document)) closePlayer()
+      if (!screenElement(document)) {
+        // The browser must not send the same Escape to a restored export dialog.
+        event.preventDefault()
+        closePlayer()
+      }
+      return
+    }
+    // Full screen must remain escapable during decoding and when macOS has
+    // moved focus to the native speed selector after Tab.
+    if (event.key.toLowerCase() === 'f' && canFullscreen) {
+      event.preventDefault()
+      if (!event.repeat) void toggleScreen()
       return
     }
     if (event.target instanceof HTMLSelectElement) return
@@ -545,14 +573,10 @@ export default function Player({
         if (!event.repeat) toggle()
         break
       case 'r':
-        if (!event.repeat && !auto && plan.reveals.has(shot.id))
-          setHead((h) => ({ ...h, revealed: !h.revealed }))
+        if (!event.repeat) toggleTranslation()
         break
       case 'm':
         if (!event.repeat) switchMode()
-        break
-      case 'f':
-        if (!event.repeat && canFullscreen) void toggleScreen()
         break
       default:
         return
@@ -688,7 +712,8 @@ export default function Player({
           {shot && (
             <span>
               <ListVideo size={16} /> <i>{t.shot} </i>
-              {two(head.index + 1)} / {two(project.shots.length)}
+              {two(head.index + 1)}
+              <small> / {two(project.shots.length)}</small>
               {shot.name && <i>{'　' + shot.name}</i>}
             </span>
           )}
@@ -701,6 +726,22 @@ export default function Player({
             setHead((h) => switchReading(plan, h, i))
           }}
         />
+        {canCompare && (
+          <button
+            type="button"
+            className="ky-player__compare"
+            data-testid="player-compare"
+            aria-label={compareLabel}
+            aria-keyshortcuts="R"
+            title={compareLabel + ' (R)'}
+            disabled={!ready}
+            onClick={toggleTranslation}
+          >
+            {revealed ? <Eye size={16} /> : <Languages size={16} />}
+            <span>{compareLabel}</span>
+            {lang === 'en' && <span>{revealed ? 'Original' : 'Translation'}</span>}
+          </button>
+        )}
         {onEdit && (
           <button
             type="button"
@@ -755,8 +796,10 @@ export default function Player({
                 {t.denied}
               </div>
             )}
-            {!auto && (pending || head.index < plan.starts.length - 1) && (
-              <div className="ky-player__hint">{pending ? t.reveal : t.advance}</div>
+            {!auto && (canCompare || head.index < plan.starts.length - 1) && (
+              <div className="ky-player__hint">
+                {pending ? t.reveal : head.index < plan.starts.length - 1 ? t.advance : t.compare}
+              </div>
             )}
             <div className="ky-player__row">
               <div className="ky-player__transport">
@@ -779,6 +822,8 @@ export default function Player({
                 >
                   {head.running ? (
                     <Pause size={18} fill="currentColor" />
+                  ) : held && pending ? (
+                    <Languages size={18} />
                   ) : ended ? (
                     <RotateCcw size={19} />
                   ) : (

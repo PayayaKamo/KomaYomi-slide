@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   BookOpen,
   ChevronDown,
@@ -47,7 +48,7 @@ type Props = {
   open: () => void
   add: () => void
   play: (auto: boolean, i: number) => void
-  exportFile: () => void
+  exportFile: (index: number) => void
   save: () => void
   reset: (sample: boolean) => void
   locked: boolean
@@ -74,6 +75,7 @@ export default function Editor({
   select,
 }: Props) {
   const { p, travel } = ws
+  const studio = useRef<HTMLDivElement>(null)
   const lang = useLang(),
     t = useT()
   const [addingPass, adding] = useState(false)
@@ -159,10 +161,16 @@ export default function Editor({
     setCaption(id)
     show('props')
     requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLTextAreaElement>('#caption-input')
+      const el = studio.current?.querySelector<HTMLTextAreaElement>('#caption-input')
       el?.focus()
       el?.select()
     })
+  }
+  function finishText() {
+    show(null)
+    setTool('select')
+    setShowTranslations(true)
+    studio.current?.querySelector<HTMLElement>('.ky-stage')?.focus({ preventScroll: true })
   }
   function addTranslation(x: number, y: number, width: number, height: number) {
     if (!page || !shot) return
@@ -181,7 +189,7 @@ export default function Editor({
       delay: 1.4,
       duration: 0.35,
       effect: 'fade',
-      vertical: true,
+      vertical: shot.reading !== 'en',
       font: 'sans',
       color: '#000000',
       background: '#ffffff',
@@ -264,21 +272,40 @@ export default function Editor({
     commit({ ...p, shots: reorder(p.shots, from, to) })
     pick(p.shots[from])
   }
+  // Number boxes commit on blur. Read the post-commit project even if the
+  // keyboard event began in a render with the previous value.
+  const fileShortcut = useEffectEvent((key: string) => {
+    if (locked) return
+    if (key === 's') save()
+    else open()
+  })
   useEffect(() => {
     if (locked || addingPass || importingEdition) return
     function hot(e: KeyboardEvent) {
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.altKey) return
+      const k = e.key.toLowerCase()
+      const command = e.ctrlKey || e.metaKey
+      const field = e.target
+      if (command && (k === 's' || k === 'o')) {
+        e.preventDefault()
+        if (e.repeat) return
+        if (field instanceof HTMLInputElement && field.type === 'number') flushSync(() => field.blur())
+        fileShortcut(k)
+        return
+      }
+      if (command && k === 'enter' && field instanceof HTMLTextAreaElement && field.id === 'caption-input') {
+        e.preventDefault()
+        if (!e.repeat) finishText()
+        return
+      }
       if (
-        e.isComposing ||
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement ||
+        field instanceof HTMLSelectElement
       )
         return
-      const k = e.key.toLowerCase()
-      if (e.ctrlKey || e.metaKey) {
-        if (k === 's') save()
-        else if (k === 'o') open()
-        else if (k === 'z') travel(!e.shiftKey)
+      if (command) {
+        if (k === 'z') travel(!e.shiftKey)
         else if (k === 'y') travel(false)
         else if (k === 'd') duplicate()
         else return
@@ -311,7 +338,7 @@ export default function Editor({
   const undo = t('Undo|撤销|元に戻す'),
     redo = t('Redo|重做|やり直す')
   return (
-    <div className={'studio' + (collapsed ? ' collapsed' : '')} data-drawer={drawer || ''}>
+    <div ref={studio} className={'studio' + (collapsed ? ' collapsed' : '')} data-drawer={drawer || ''}>
       {importingEdition && (
         <EditionImport
           project={p}
@@ -450,7 +477,7 @@ export default function Editor({
         </a>
         <i />
         <Present shots={p.shots} index={index} play={play} />
-        <IconButton className="primary" label={exp} onClick={exportFile}>
+        <IconButton className="primary" label={exp} onClick={() => exportFile(index)}>
           <Download />
           <span>{exp}</span>
         </IconButton>
@@ -631,6 +658,7 @@ export default function Editor({
             caption={c}
             index={index}
             close={() => show(null)}
+            finishText={finishText}
             patchShot={patchShot}
             patchCaption={patchCaption}
             addCaption={() => addCaption()}

@@ -29,7 +29,10 @@ export async function encodeMovie(movie: Movie) {
       for (let i = 0; i < frames; i++) {
         if (signal.aborted) return null
         const t = i / fps
-        draw(i === frames - 1 ? seconds : t)
+        const frameTime = i === frames - 1 ? seconds : t
+        await movie.prepare(frameTime)
+        if (signal.aborted) return null
+        draw(frameTime)
         await source.add(t, Math.min(1 / fps, seconds - t))
         if (performance.now() - lastYield > 50) {
           progress(((i + 1) / frames) * 0.99)

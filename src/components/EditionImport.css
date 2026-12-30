@@ -1,0 +1,78 @@
+.modal:has(.editionPairs) {
+  gap: 12px;
+}
+
+.editionRule,
+.editionRange {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editionRule .select,
+.editionRange .select {
+  flex: 1;
+}
+
+.editionRule button,
+.editionRange button {
+  color: var(--purple);
+  min-height: 36px;
+}
+
+.modal .editionHelp {
+  color: #52596d;
+  line-height: 1.55;
+  font-size: 12px;
+}
+
+.editionHelp[data-unmatched='true'] {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #fff6e2;
+  color: #864800;
+}
+
+.editionPairs [data-fallback='true'] .select select {
+  background: var(--bg);
+  color: #535b70;
+}
+
+.editionPairs [data-fallback='true'] img + svg + img {
+  opacity: 0.55;
+}
+
+@media (max-width: 440px), (max-height: 620px) {
+  .modal:has(.editionFiles) {
+    padding: 14px;
+    gap: 9px;
+  }
+  .modal:has(.editionFiles) h2 {
+    font-size: 16px;
+  }
+  .modal .editionPairs {
+    max-height: clamp(108px, calc(100dvh - 364px), 44dvh);
+  }
+  .editionRange button {
+    min-width: 36px;
+  }
+}
+@media (max-height: 450px) {
+  .modal .editionPairs {
+    /* Let the whole dialog scroll instead of nesting two short scroll panes. */
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 360px) {
+  .editionRule {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .editionRule button {
+    padding-inline: 4px;
+  }
+  .editionRule button svg {
+    display: none;
+  }
+}

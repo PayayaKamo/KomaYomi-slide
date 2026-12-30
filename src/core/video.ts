@@ -1,4 +1,4 @@
-import { duration, loadImages, renderFrame } from './render'
+import { duration, loadImage, loadImages, moveDuration, renderFrame, shotIndexAt } from './render'
 import { SlideFileError } from './fileErrors'
 import { aspect, type Project } from './types'
 
@@ -8,11 +8,35 @@ export interface Movie {
   fps: number
   signal: AbortSignal
   progress: (ratio: number) => void
+  prepare: (t: number) => Promise<void>
   draw: (t: number) => void
 }
 
 const aborted = () => new DOMException('Export canceled.', 'AbortError')
 const encodingError = () => new SlideFileError('encoding')
+
+// WebCodecs accepts an explicit timeline. Load each page just before its
+// first frame, holding the preceding image only for a possible crossfade.
+export function videoPages(p: Project, signal: AbortSignal) {
+  const pages = new Map(p.pages.map((page) => [page.id, page]))
+  const images = new Map<string, HTMLImageElement>()
+  let last = -1
+  async function prepare(t: number) {
+    const index = shotIndexAt(p, t)
+    if (index === last) return
+    const current = p.shots[index].pageId
+    const previous = moveDuration(p, index) > 0 ? p.shots[index - 1]?.pageId : undefined
+    for (const id of images.keys()) if (id !== current && id !== previous) images.delete(id)
+    for (const id of [current, previous]) {
+      if (!id || images.has(id)) continue
+      const page = pages.get(id)
+      if (!page) throw new SlideFileError('pageRef')
+      images.set(id, await loadImage(page.src, page.name, signal))
+    }
+    last = index
+  }
+  return { images, prepare }
+}
 
 /** Capture in real time on browsers without a compatible WebCodecs encoder. */
 async function recordMovie(movie: Movie): Promise<Blob> {
@@ -113,8 +137,8 @@ export async function exportVideo(
   if (seconds <= 0) throw new SlideFileError('timeline')
   if (!Number.isFinite(longEdge) || longEdge < 2) throw new SlideFileError('resolution')
   onProgress(0)
-  const images = await loadImages(p, signal)
-  if (signal.aborted) throw aborted()
+  const windowed = videoPages(p, signal)
+  let images = windowed.images
   const canvas = document.createElement('canvas')
   const ratio = aspect(p.ratio)
   // YUV 4:2:0 requires even dimensions on both axes.
@@ -128,6 +152,7 @@ export async function exportVideo(
     seconds,
     fps: 30,
     signal,
+    prepare: windowed.prepare,
     progress: onProgress,
     draw: (t) => renderFrame(ctx, p, images, t),
   }
@@ -138,11 +163,18 @@ export async function exportVideo(
         const { encodeMovie } = await import('./encode')
         result = await encodeMovie(movie)
       } catch (error) {
+        if (error instanceof SlideFileError) throw error
         if (!signal.aborted) console.warn('Falling back to real-time recording.', error)
       }
     }
     if (signal.aborted) throw aborted()
-    result ??= await recordMovie(movie)
+    if (!result) {
+      // The real-time fallback cannot wait on image I/O mid-recording.
+      images.clear()
+      images = await loadImages(p, signal)
+      if (signal.aborted) throw aborted()
+      result = await recordMovie(movie)
+    }
     if (signal.aborted) throw aborted()
     onProgress(1)
     return result

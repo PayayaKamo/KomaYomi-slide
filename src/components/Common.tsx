@@ -180,7 +180,7 @@ export function NumberBox({
         onChange={(e) => set(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) e.currentTarget.blur()
         }}
       />
       {unit && <span>{unit}</span>}

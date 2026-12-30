@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Camera,
   CaseSensitive,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -32,6 +33,7 @@ type Props = {
   caption?: Caption
   index: number
   close: () => void
+  finishText: () => void
   patchShot: (id: string, patch: Partial<Shot>) => void
   patchCaption: (id: string, patch: Partial<Caption>) => void
   addCaption: () => void
@@ -48,6 +50,7 @@ export default function Inspector({
   caption: c,
   index,
   close,
+  finishText,
   patchShot,
   patchCaption,
   addCaption,
@@ -115,16 +118,27 @@ export default function Inspector({
               value={c.text}
               onChange={(e) => a({ text: e.target.value })}
             />
-            <div className="segments">
-              {[true, false].map((v) => (
-                <button
-                  key={String(v)}
-                  className={c.vertical === v ? 'chosen' : ''}
-                  onClick={() => a({ vertical: v })}
-                >
-                  {v ? t('Vertical|竖排|縦書き') : t('Horizontal|横排|横書き')}
-                </button>
-              ))}
+            <div className="line">
+              <div className="segments grow">
+                {[true, false].map((v) => (
+                  <button
+                    key={String(v)}
+                    className={c.vertical === v ? 'chosen' : ''}
+                    onClick={() => a({ vertical: v })}
+                  >
+                    {v ? t('Vertical|竖排|縦書き') : t('Horizontal|横排|横書き')}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="link"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+                title={t('Return to canvas|返回画布|キャンバスに戻る') + ' (Ctrl / ⌘ + Enter)'}
+                onClick={finishText}
+              >
+                <Check />
+                {t('Done|完成|完了')}
+              </button>
             </div>
             {c.shotId && (
               <label className="check">

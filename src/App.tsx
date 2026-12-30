@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  BookOpen,
-  BookOpenText,
-  ChevronRight,
-  Copy,
-  Download,
-  FileBox,
-  Film,
-  FolderOpen,
-  Play,
-  SquarePen,
-} from 'lucide-react'
+import { BookOpen, Download, FolderOpen, Play, SquarePen } from 'lucide-react'
 import { context, initialLang, languageNames, langs, route, useLang, useT, type Lang } from './i18n'
 import { Brand, Language, Modal, Select } from './components/Common'
 import {
@@ -30,6 +19,7 @@ import { exportVideo } from './core/video'
 import { useWorkspace } from './core/workspace'
 import type { Project } from './core/types'
 import Editor from './components/Editor'
+import ExportDialog from './components/ExportDialog'
 import Player from './components/Player'
 import type { Playhead } from './components/playback'
 import { lazy, Suspense } from 'react'
@@ -43,7 +33,8 @@ const requestedMode = query.get('read') || 'all'
 const initialMode = Object.hasOwn(readings, requestedMode) ? (requestedMode as Mode) : 'all'
 type Dialog =
   | { kind: 'busy'; message: string }
-  | { kind: 'samples' | 'export' | 'video' | 'reader' | 'progress' | 'share' }
+  | { kind: 'samples' | 'reader' | 'progress' | 'share' }
+  | { kind: 'export'; index: number }
   | { kind: 'error'; message: string }
   | { kind: 'confirm'; message: string; action: () => void }
   | { kind: 'rename'; name: string; submit: (v: string) => void }
@@ -112,7 +103,6 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const cancel = useRef<AbortController | null>(null)
   const [edition, choose] = useState('ja')
   const [translations, include] = useState(false)
-  const [edge, resize] = useState(1920)
   const [drag, highlight] = useState(false)
   const [copied, copy] = useState(false)
   const title = t('Export|导出|書き出し')
@@ -227,7 +217,8 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
       const shots = images.map((pg) => makeShot(pg, base.ratio))
       const next = { ...base, pages: [...base.pages, ...images], shots: [...base.shots, ...shots] }
       try {
-        ws.change(next)
+        if (ws.sample) ws.replace(next)
+        else ws.change(next)
       } catch (err) {
         revokePages(images)
         throw err
@@ -238,21 +229,21 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
       report(err)
     }
   }
-  async function save(format: 'slide' | 'reader' | 'video' = 'slide') {
+  async function save(format: 'slide' | 'reader' | 'video' = 'slide', project = p, suffix = '', edge = 1920) {
     try {
       let file: Blob, ext: string
       if (format === 'video') {
         cancel.current = new AbortController()
         update(0)
         show({ kind: 'progress' })
-        file = await exportVideo(p, edge, update, cancel.current.signal)
+        file = await exportVideo(project, edge, update, cancel.current.signal)
         ext = file.type.startsWith('video/mp4') ? 'mp4' : 'webm'
       } else {
         show({ kind: 'busy', message: t('Preparing download…|正在打包…|書き出し中…') })
-        file = format === 'slide' ? await packProject(p) : await exportReader(p, edition)
+        file = format === 'slide' ? await packProject(project) : await exportReader(project, edition)
         ext = format === 'slide' ? 'kys' : 'mnproj'
       }
-      downloadBlob(file, fileName + '.' + ext)
+      downloadBlob(file, fileName + suffix + '.' + ext)
       close()
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') close()
@@ -405,7 +396,7 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
           open={open}
           add={add}
           play={play}
-          exportFile={() => show({ kind: 'export' })}
+          exportFile={(index) => show({ kind: 'export', index })}
           save={() => void save()}
           reset={reset}
           report={report}
@@ -454,63 +445,20 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
         </Modal>
       )}
       {dialog?.kind === 'export' && (
-        <Modal title={title} close={close}>
-          <div className="exports">
-            <button onClick={() => save()}>
-              <FileBox />
-              <span>
-                <b>{t('Slide project|演示工程|スライドプロジェクト')} · .kys</b>
-                <small>
-                  {t(
-                    'Images, editable text and camera animation|原图、可编辑译文和完整镜头动画|画像と編集可能な文字、カメラの動き',
-                  )}
-                </small>
-              </span>
-              <Download />
-            </button>
-            <button disabled={!p.shots.length} onClick={() => show({ kind: 'video' })}>
-              <Film />
-              <span>
-                <b>{t('Video|视频|動画')}</b>
-                <small>MP4 / WebM · 30 fps</small>
-              </span>
-              <ChevronRight />
-            </button>
-            <button
-              disabled={!p.pages.length}
-              onClick={() => {
-                choose(provided[0] ?? 'ja')
-                show({ kind: 'reader' })
-              }}
-            >
-              <BookOpenText />
-              <span>
-                <b>{readLabel} · .mnproj</b>
-                <small>
-                  {t('Images, panels and translation notes|原图、分格与翻译笔记|画像、コマ、翻訳ノート')}
-                </small>
-              </span>
-              <ChevronRight />
-            </button>
-            <button
-              onClick={() => {
-                copy(false)
-                show({ kind: 'share' })
-              }}
-            >
-              <Copy />
-              <span>
-                <b>{t('Share player link|分享播放器链接|プレーヤーのリンクを共有')}</b>
-                <small>
-                  {t(
-                    'Send the .kys file separately|请另发 .kys 工程文件|.kys ファイルは別途送信してください',
-                  )}
-                </small>
-              </span>
-              <ChevronRight />
-            </button>
-          </div>
-        </Modal>
+        <ExportDialog
+          p={p}
+          index={dialog.index}
+          close={close}
+          save={save}
+          reader={() => {
+            choose(provided[0] ?? 'ja')
+            show({ kind: 'reader' })
+          }}
+          share={() => {
+            copy(false)
+            show({ kind: 'share' })
+          }}
+        />
       )}
       {dialog?.kind === 'share' && (
         <Modal title={t('Share player link|分享播放器链接|リンクを共有')} close={close}>
@@ -532,26 +480,6 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
             }}
           >
             {copied ? t('Copied|已复制|コピー済み') : t('Copy link|复制链接|リンクをコピー')}
-          </button>
-        </Modal>
-      )}
-      {dialog?.kind === 'video' && (
-        <Modal title={t('Video|视频|動画')} close={close}>
-          <p>
-            {t(
-              'Silent video. Your browser chooses MP4 or WebM. Keep this tab visible until the download starts.|无声视频，由浏览器选择 MP4 或 WebM。请保持当前标签页可见，直至开始下载。|音声なしの MP4 または WebM です。形式はブラウザーが選びます。ダウンロードが始まるまでタブを表示したままにしてください。',
-            )}
-          </p>
-          <label className="line">
-            {t('Long edge|长边|長辺')}
-            <Select value={edge} onChange={(e) => resize(Number(e.target.value))}>
-              <option value="1920">1920 px</option>
-              <option value="1280">1280 px</option>
-            </Select>
-          </label>
-          <button className="primary" onClick={() => save('video')}>
-            <Download />
-            {title}
           </button>
         </Modal>
       )}
