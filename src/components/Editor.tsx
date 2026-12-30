@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   BookOpen,
@@ -111,7 +111,9 @@ export default function Editor({
     setZoom(1)
     refit((k) => k + 1)
   }
-  useEffect(() => {
+  // Reset the old tool before the new page becomes interactive. A delayed
+  // reset can otherwise undo the first keyboard shortcut after an import.
+  useLayoutEffect(() => {
     fit()
     setTool('select')
   }, [page?.group ?? page?.id])
@@ -279,7 +281,7 @@ export default function Editor({
     if (key === 's') save()
     else open()
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (locked || addingPass || importingEdition) return
     function hot(e: KeyboardEvent) {
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.altKey) return

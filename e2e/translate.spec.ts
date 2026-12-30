@@ -106,6 +106,7 @@ test('a single held shot shows the original until Space, R restores it and repla
 }) => {
   const img = await openPage(page)
   await page.keyboard.press('b')
+  await expect(page.locator('.ky-stage')).toHaveAttribute('data-tool', 'translate')
   await page.mouse.click(img.x + img.width / 2, img.y + img.height / 2)
   await page.locator('#caption-input').fill('雪')
   await page.locator('.colors input[type=color]').last().fill('#31ff51')
