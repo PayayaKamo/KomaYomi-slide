@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Download, FolderOpen, Play, SquarePen } from 'lucide-react'
 import { context, initialLang, languageNames, langs, route, useLang, useT, type Lang } from './i18n'
 import { Brand, Language, Modal, Select } from './components/Common'
@@ -46,7 +46,8 @@ type Resume = { auto: boolean; head: Playhead }
 function lastSelection(): Selection {
   try {
     const selection = JSON.parse(localStorage.getItem('kys-selection') || '{}')
-    if (typeof selection.page === 'string' && typeof selection.shot === 'string') return selection
+    if (typeof selection.page === 'string')
+      return { page: selection.page, shot: typeof selection.shot === 'string' ? selection.shot : undefined }
   } catch {}
   return {}
 }
@@ -86,11 +87,14 @@ function Studio({ setLang }: { setLang: (l: Lang) => void }) {
   const pages = useRef<HTMLInputElement>(null),
     projects = useRef<HTMLInputElement>(null)
   const [selection, setSelection] = useState<Selection>(() => (viewer ? {} : lastSelection()))
-  useEffect(() => {
+  // Persist the cursor before the saved status is painted. Reloading as soon
+  // as that status appears should restore even a page with no camera shots.
+  useLayoutEffect(() => {
     if (!ws.ready || ws.sample || viewer || !ws.saved) return
-    const shot = p.shots.find((s) => s.id === selection.shot && s.pageId === selection.page)
+    const page = p.pages.find((pg) => pg.id === selection.page)
+    const shot = p.shots.find((s) => s.id === selection.shot && s.pageId === page?.id)
     try {
-      if (shot) localStorage.setItem('kys-selection', JSON.stringify({ page: shot.pageId, shot: shot.id }))
+      if (page) localStorage.setItem('kys-selection', JSON.stringify({ page: page.id, shot: shot?.id }))
       else localStorage.removeItem('kys-selection')
     } catch {}
   }, [selection, ws.saved, ws.ready, ws.sample, viewer, p])
